@@ -12608,5 +12608,70 @@
   "key": "err.STRESS_NOT_FOUND",
   "en": "Stress test not found.",
   "ar": "الاختبار غير موجود."
+ },
+ {
+  "key": "v54.stress.stage.setup",
+  "en": "Preparing test data",
+  "ar": "تجهيز بيانات الاختبار"
+ },
+ {
+  "key": "v54.stress.abort.STOPPED_BY_ADMIN",
+  "en": "Stopped by admin",
+  "ar": "أوقفه المدير"
+ },
+ {
+  "key": "v54.stress.abort.CPU_OVER_90_PCT_FOR_10S",
+  "en": "CPU above 90% for 10 seconds",
+  "ar": "المعالج فوق 90% لمدة 10 ثوانٍ"
+ },
+ {
+  "key": "v54.stress.abort.MEMORY_OVER_85_PCT",
+  "en": "Memory above 85%",
+  "ar": "الذاكرة فوق 85%"
+ },
+ {
+  "key": "v54.stress.abort.DB_POOL_EXHAUSTED_5S",
+  "en": "Database connections exhausted for 5 seconds",
+  "ar": "امتلأت اتصالات القاعدة لمدة 5 ثوانٍ"
+ },
+ {
+  "key": "v54.stress.abort.ERROR_RATE_OVER_20_PCT",
+  "en": "Error rate above 20%",
+  "ar": "نسبة الأخطاء فوق 20%"
+ },
+ {
+  "key": "v54.stress.abort.SERVER_RESTARTED",
+  "en": "Server restarted during the test",
+  "ar": "أُعيد تشغيل السيرفر أثناء الاختبار"
+ },
+ {
+  "key": "v54.stress.abort.NO_SERVICE_AREA_AT_TEST_POINT",
+  "en": "No service area at the test location",
+  "ar": "لا توجد منطقة خدمة في موقع الاختبار"
+ },
+ {
+  "key": "v54.stress.abort.ERROR_RATE_OVER_5_PCT",
+  "en": "Error rate above 5%",
+  "ar": "نسبة الأخطاء فوق 5%"
+ },
+ {
+  "key": "v54.stress.abort.P95_OVER_5S",
+  "en": "p95 response time above 5 seconds",
+  "ar": "زمن الاستجابة p95 فوق 5 ثوانٍ"
+ },
+ {
+  "key": "v54.stress.cleanup.PENDING",
+  "en": "Deleting…",
+  "ar": "جارٍ الحذف…"
+ },
+ {
+  "key": "v54.stress.cleanup.DONE",
+  "en": "Deleted",
+  "ar": "تم الحذف"
+ },
+ {
+  "key": "v54.stress.cleanup.FAILED",
+  "en": "Delete failed",
+  "ar": "فشل الحذف"
  }
 ]
