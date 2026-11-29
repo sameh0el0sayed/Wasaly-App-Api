@@ -15,7 +15,10 @@ log = logging.getLogger("notifications")
 async def notify(db: AsyncSession, user_id: int, ntype: str, title: str, message: str,
                  order_id: int | None = None, data: dict | None = None) -> None:
     """Stores an in-app notification and triggers push. The app must always re-fetch state from the API."""
-    lang = (await db.execute(select(User.language).where(User.id == user_id))).scalar_one_or_none() or "ar"
+    row = (await db.execute(select(User.language, User.is_test).where(User.id == user_id))).first()
+    lang = (row[0] if row else None) or "ar"
+    if row and row[1]:
+        return  # synthetic stress-test user: no stored notification, no push
     title, message = localize(title, lang), localize(message, lang)  # stored (and pushed) in the recipient's language
     db.add(Notification(user_id=user_id, notification_type=ntype, title=title, message=message,
                         related_order_id=order_id, data=data))

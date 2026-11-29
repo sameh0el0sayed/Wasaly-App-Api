@@ -157,6 +157,9 @@ def _level(delay_min: int, incidents: list) -> str:
 
 async def route_traffic(origin: tuple[float, float], destination: tuple[float, float]) -> dict:
     """Never raises. Feature off / quota reached / TomTom down -> level none with the OSRM ETA."""
+    from .test_ctx import is_test_ctx
+    if is_test_ctx.get():
+        return {"eta_min": None, "normal_min": None, "delay_min": 0, "level": "none", "incidents": [], "checked_at": utcnow().isoformat()}
     try:
         key = await api_key()
         if not key or None in origin or None in destination:
@@ -193,7 +196,8 @@ async def route_traffic(origin: tuple[float, float], destination: tuple[float, f
 
 async def offer_traffic(order, driver_pos) -> dict | None:
     """Ride offer / acceptance payload: {to_pickup, to_dropoff}, each {level, delay_min, eta_min, incidents[<=3]}. None when TomTom is not configured."""
-    if not await api_key():
+    from .test_ctx import is_test_ctx
+    if is_test_ctx.get() or not await api_key():
         return None
     pick = (order.pickup_latitude, order.pickup_longitude)
     drop = (order.destination_latitude, order.destination_longitude)

@@ -218,6 +218,10 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | SSO_DISABLED | routers/phoenix_id.py |
 | STANDARD | services/settings_service.py |
 | STOP_NOT_PENDING | routers/v11.py |
+| STRESS_ALREADY_RUNNING | routers/stress_tests.py |
+| STRESS_NOT_FOUND | routers/stress_tests.py |
+| STRESS_OUTSIDE_WINDOW | routers/stress_tests.py |
+| STRESS_SIZE_NOT_ALLOWED | routers/stress_tests.py |
 | SWITCH_BLOCKED_ACTIVE_ORDER | routers/v15.py |
 | SWITCH_BLOCKED_ACTIVE_TRIP | routers/v15.py |
 | TAP_BAD_RESPONSE | routers/payments.py |

@@ -135,6 +135,9 @@ async def _emit(severity: str, kind: str, title: str, body: str | None, data: di
 
 def emit(severity: str, kind: str, title: str, body: str | None = None, data: dict | None = None) -> None:
     """Fire-and-forget. Safe to call from any request/handler; never raises, never blocks."""
+    from .test_ctx import is_test_ctx
+    if is_test_ctx.get():
+        return  # stress-test traffic never reaches PCC
     try:
         t = asyncio.get_running_loop().create_task(_emit(severity, kind, title, body, data))
         _bg.add(t)

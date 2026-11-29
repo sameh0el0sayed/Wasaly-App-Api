@@ -276,7 +276,7 @@ async def create_order(body: OrderCreateIn, user: User = Depends(customer_user),
         f = vehicle_classes.factor(vclass)
         p = p._replace(unit_price=(p.unit_price * f).quantize(Decimal("0.001")), min_price=(p.min_price * f).quantize(Decimal("0.001")))
     if body.preferred_driver_id:
-        if not await fav.is_favorite(db, user.id, body.preferred_driver_id):
+        if not user.is_test and not await fav.is_favorite(db, user.id, body.preferred_driver_id):
             raise HTTPException(422, {"code": "NOT_FAVORITE_DRIVER"})
         data["choose_driver"] = False  # a direct trip: the driver's acceptance assigns the order
     if body.pickup_latitude is not None and body.pickup_longitude is not None:
@@ -331,7 +331,7 @@ async def create_order(body: OrderCreateIn, user: User = Depends(customer_user),
                   commission_mode=p.commission_mode, night_enabled=p.night_enabled,
                   night_percent=p.night_percent, night_start=p.night_start, night_end=p.night_end,
                   scheduled_at=sched_at, scheduled_fee=sched_fee if sched_at else 0,
-                  is_outside_bahrain=outside, outside_driver_percent=p.outside_driver_percent if outside else 0, **data)
+                  is_test=bool(user.is_test), is_outside_bahrain=outside, outside_driver_percent=p.outside_driver_percent if outside else 0, **data)
     db.add(order)
     try:
         await db.flush()

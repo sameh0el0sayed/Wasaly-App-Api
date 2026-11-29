@@ -100,6 +100,7 @@ class User(Base):
     anonymized_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     location_consent: Mapped[bool] = mapped_column(Boolean, default=False)
     location_consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # synthetic stress-test account
 
     driver_profile: Mapped["DriverProfile | None"] = relationship(
         back_populates="user", uselist=False, lazy="selectin")
@@ -279,6 +280,7 @@ class Order(Base):
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     service_area_id: Mapped[int | None] = mapped_column(ForeignKey("service_areas.id"), nullable=True)
     client_request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # synthetic stress-test order
     service_type: Mapped[str] = mapped_column(String(20))
     pickup_address: Mapped[str] = mapped_column(String(300))
     pickup_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -1225,3 +1227,16 @@ class OwnerConfig(Base):
     value: Mapped[str] = mapped_column(Text, default="")
     is_secret: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class StressTestRun(Base):
+    __tablename__ = "stress_test_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    size: Mapped[int] = mapped_column(Integer)
+    mode: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(12), index=True, default="RUNNING")
+    started_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    abort_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)

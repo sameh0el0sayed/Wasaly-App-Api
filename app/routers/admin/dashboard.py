@@ -35,7 +35,7 @@ async def dashboard(period: str = "today", admin: User = Depends(admin_user), db
     period_start = (today_local - timedelta(days=n - 1)).astimezone(UTC)
     span = max(npts, 2 * n)
     done = (await db.execute(select(O.completed_at, O.final_price, O.commission, O.currency, O.currency_decimals).where(
-        O.order_status == S.COMPLETED, O.completed_at >= (today_local - timedelta(days=span - 1)).astimezone(UTC)))).all()
+        O.is_test.is_(False), O.order_status == S.COMPLETED, O.completed_at >= (today_local - timedelta(days=span - 1)).astimezone(UTC)))).all()
     rev, cnt, prof = [0.0] * npts, [0] * npts, [0.0] * npts  # daily values, oldest first
     prev: dict = {}
     cur_t: dict = {}
@@ -57,13 +57,13 @@ async def dashboard(period: str = "today", admin: User = Depends(admin_user), db
             y[0] += float(price or 0)
             y[1] += float(comm or 0)
             prev_n += 1
-    new_orders = await count(select(func.count()).select_from(O).where(O.created_at >= period_start)) if period != "today" else None
+    new_orders = await count(select(func.count()).select_from(O).where(O.is_test.is_(False), O.created_at >= period_start)) if period != "today" else None
     return {
         "period": period,
         "revenue_yesterday": {c: money(v[0], v[2]) for c, v in prev.items()},
         "company_profit_yesterday": {c: money(v[1], v[2]) for c, v in prev.items()},
         "orders_yesterday": prev_n,
-        "orders_searching": await count(select(func.count()).select_from(O).where(O.order_status.in_(S.SEARCHING))),
+        "orders_searching": await count(select(func.count()).select_from(O).where(O.is_test.is_(False), O.order_status.in_(S.SEARCHING))),
         "series": {"revenue": [round(x, 3) for x in rev], "orders": cnt, "profit": [round(x, 3) for x in prof]},
         "customers_total": await count(select(func.count()).select_from(U).where(U.role == Role.CUSTOMER)),
         "customers_pending": await count(select(func.count()).select_from(U).where(U.role == Role.CUSTOMER, U.account_status == AccountStatus.PENDING_APPROVAL)),
@@ -71,10 +71,10 @@ async def dashboard(period: str = "today", admin: User = Depends(admin_user), db
         "drivers_pending": await count(select(func.count()).select_from(U).where(U.id.in_(select(DriverProfile.user_id)), U.account_status == AccountStatus.PENDING_APPROVAL)),
         "users_online_now": await count(select(func.count()).select_from(U).where(U.role.in_([Role.CUSTOMER, Role.DRIVER]), U.last_seen_at >= utcnow() - timedelta(minutes=int((await settings_service.get_all(db))["online_window_minutes"])))),
         "drivers_online": await count(select(func.count()).select_from(DriverProfile).where(DriverProfile.is_online.is_(True))),
-        "orders_new": new_orders if new_orders is not None else await count(select(func.count()).select_from(O).where(O.order_status.in_(S.SEARCHING))),
-        "trips_active": await count(select(func.count()).select_from(O).where(O.order_status.in_(S.DRIVER_BUSY))),
+        "orders_new": new_orders if new_orders is not None else await count(select(func.count()).select_from(O).where(O.is_test.is_(False), O.order_status.in_(S.SEARCHING))),
+        "trips_active": await count(select(func.count()).select_from(O).where(O.is_test.is_(False), O.order_status.in_(S.DRIVER_BUSY))),
         "trips_completed_today": cur_n,
-        "orders_cancelled": await count(select(func.count()).select_from(O).where(O.order_status == S.CANCELLED)),
+        "orders_cancelled": await count(select(func.count()).select_from(O).where(O.is_test.is_(False), O.order_status == S.CANCELLED)),
         "gross_trip_value_today": {c: money(v[0], v[2]) for c, v in cur_t.items()},
         "company_profit_today": {c: money(v[1], v[2]) for c, v in cur_t.items()},
         "licenses_expired": await count(select(func.count()).select_from(DriverProfile).where(DriverProfile.license_expiry_date < date.today())),

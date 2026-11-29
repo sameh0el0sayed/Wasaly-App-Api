@@ -122,6 +122,9 @@ async def _apns_cfg(s: dict) -> dict | None:
 
 
 async def push_order(order_id: int, eta_min: int | None = None, eta_only: bool = False) -> None:
+    from .test_ctx import is_test_ctx
+    if is_test_ctx.get():
+        return
     try:
         async with SessionLocal() as db:
             s = await settings_service.get_all(db)

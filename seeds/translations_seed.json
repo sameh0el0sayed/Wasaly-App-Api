@@ -12423,5 +12423,190 @@
   "key": "err.LEAD_RATE_LIMITED",
   "en": "Too many requests. Please try again later.",
   "ar": "طلبات كثيرة. حاول مرة أخرى لاحقاً."
+ },
+ {
+  "key": "v54.stress.title",
+  "en": "Stress test",
+  "ar": "اختبار التحمل"
+ },
+ {
+  "key": "v54.stress.subtitle",
+  "en": "Synthetic orders through every stage at the same time. Test data is deleted automatically.",
+  "ar": "طلبات وهمية تمر بكل المراحل في نفس اللحظة. تُحذف بيانات الاختبار تلقائياً."
+ },
+ {
+  "key": "v54.stress.size",
+  "en": "Number of orders",
+  "ar": "عدد الطلبات"
+ },
+ {
+  "key": "v54.stress.mode",
+  "en": "Mode",
+  "ar": "الأسلوب"
+ },
+ {
+  "key": "v54.stress.mode.burst",
+  "en": "Burst (all at once)",
+  "ar": "دفعة واحدة"
+ },
+ {
+  "key": "v54.stress.mode.ramp",
+  "en": "Ramp (until it breaks)",
+  "ar": "تصاعدي حتى الانهيار"
+ },
+ {
+  "key": "v54.stress.window_note",
+  "en": "1000 orders only between 02:00 and 05:00 Bahrain time.",
+  "ar": "1000 طلب فقط بين 02:00 و05:00 بتوقيت البحرين."
+ },
+ {
+  "key": "v54.stress.start",
+  "en": "Start test",
+  "ar": "ابدأ الاختبار"
+ },
+ {
+  "key": "v54.stress.stop",
+  "en": "Stop now",
+  "ar": "إيقاف فوري"
+ },
+ {
+  "key": "v54.stress.confirm",
+  "en": "This puts heavy load on the shared server. Continue?",
+  "ar": "هذا يضع حملاً كبيراً على السيرفر المشترك. هل تريد المتابعة؟"
+ },
+ {
+  "key": "v54.stress.stage",
+  "en": "Stage",
+  "ar": "المرحلة"
+ },
+ {
+  "key": "v54.stress.ok",
+  "en": "Succeeded",
+  "ar": "نجح"
+ },
+ {
+  "key": "v54.stress.failed",
+  "en": "Failed",
+  "ar": "فشل"
+ },
+ {
+  "key": "v54.stress.p50",
+  "en": "Median",
+  "ar": "المتوسط"
+ },
+ {
+  "key": "v54.stress.p95",
+  "en": "p95",
+  "ar": "p95"
+ },
+ {
+  "key": "v54.stress.max",
+  "en": "Slowest",
+  "ar": "الأبطأ"
+ },
+ {
+  "key": "v54.stress.rps",
+  "en": "Requests/s",
+  "ar": "طلب/ثانية"
+ },
+ {
+  "key": "v54.stress.cpu",
+  "en": "CPU peak",
+  "ar": "ذروة المعالج"
+ },
+ {
+  "key": "v54.stress.memory",
+  "en": "Memory peak",
+  "ar": "ذروة الذاكرة"
+ },
+ {
+  "key": "v54.stress.db_pool",
+  "en": "DB connections peak",
+  "ar": "ذروة اتصالات القاعدة"
+ },
+ {
+  "key": "v54.stress.breaking_point",
+  "en": "Breaking point",
+  "ar": "نقطة الانهيار"
+ },
+ {
+  "key": "v54.stress.cleanup",
+  "en": "Test data cleanup",
+  "ar": "حذف بيانات الاختبار"
+ },
+ {
+  "key": "v54.stress.history",
+  "en": "Previous runs",
+  "ar": "الاختبارات السابقة"
+ },
+ {
+  "key": "v54.stress.status.RUNNING",
+  "en": "Running",
+  "ar": "قيد التشغيل"
+ },
+ {
+  "key": "v54.stress.status.COMPLETED",
+  "en": "Completed",
+  "ar": "اكتمل"
+ },
+ {
+  "key": "v54.stress.status.ABORTED",
+  "en": "Stopped",
+  "ar": "أُوقف"
+ },
+ {
+  "key": "v54.stress.status.FAILED",
+  "en": "Failed",
+  "ar": "فشل"
+ },
+ {
+  "key": "v54.stress.stage.create",
+  "en": "Create",
+  "ar": "الإنشاء"
+ },
+ {
+  "key": "v54.stress.stage.accept",
+  "en": "Driver accept",
+  "ar": "قبول السائق"
+ },
+ {
+  "key": "v54.stress.stage.arrived",
+  "en": "Arrived",
+  "ar": "الوصول"
+ },
+ {
+  "key": "v54.stress.stage.picked_up",
+  "en": "Picked up",
+  "ar": "الاستلام"
+ },
+ {
+  "key": "v54.stress.stage.in_transit",
+  "en": "In transit",
+  "ar": "في الطريق"
+ },
+ {
+  "key": "v54.stress.stage.completed",
+  "en": "Completed",
+  "ar": "الإنهاء"
+ },
+ {
+  "key": "err.STRESS_OUTSIDE_WINDOW",
+  "en": "1000 orders are allowed only between 02:00 and 05:00 Bahrain time.",
+  "ar": "اختبار 1000 طلب مسموح فقط بين 02:00 و05:00 بتوقيت البحرين."
+ },
+ {
+  "key": "err.STRESS_ALREADY_RUNNING",
+  "en": "A stress test is already running.",
+  "ar": "يوجد اختبار تحمل قيد التشغيل."
+ },
+ {
+  "key": "err.STRESS_SIZE_NOT_ALLOWED",
+  "en": "This test size is not allowed.",
+  "ar": "حجم الاختبار غير مسموح."
+ },
+ {
+  "key": "err.STRESS_NOT_FOUND",
+  "en": "Stress test not found.",
+  "ar": "الاختبار غير موجود."
  }
 ]

@@ -60,6 +60,7 @@ async def eligible_drivers(db: AsyncSession, order: Order) -> list[User]:
                    DriverProfile.is_online.is_(True),
                    User.id.not_in(busy), User.id.not_in(pending),
                    User.id.not_in(select(OrderOffer.driver_id).where(OrderOffer.order_id == order.id, OrderOffer.offer_status == OfferStatus.ACCEPTED))))  # a driver who cancelled is not re-offered
+    stmt = stmt.where(User.is_test.is_(bool(order.is_test)))  # test orders reach only synthetic drivers and real orders never reach them
     if order.preferred_driver_id:  # direct trip: only the driver the customer picked
         stmt = stmt.where(User.id == order.preferred_driver_id)
     if order.service_code and order.service_code != "RIDES":  # unified services: ONLY approved providers of this service with a fitting vehicle category

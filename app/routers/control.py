@@ -161,11 +161,11 @@ async def metrics(request: Request, db: AsyncSession = Depends(get_db)):
     paid = (await db.execute(select(func.coalesce(func.sum(Payment.company_amount), 0), func.coalesce(func.sum(Payment.amount), 0))
                              .where(Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end))).one()
     rev = money_row(paid[0], rate)
-    orders = (await db.execute(select(func.count()).select_from(Order).where(Order.created_at >= start, Order.created_at < end))).scalar() or 0
-    cancelled = (await db.execute(select(func.count()).select_from(Order).where(Order.created_at >= start, Order.created_at < end,
+    orders = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end))).scalar() or 0
+    cancelled = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end,
                                                                                Order.order_status == S.CANCELLED))).scalar() or 0
-    active_c = (await db.execute(select(func.count(func.distinct(Order.customer_id))).where(Order.created_at >= start, Order.created_at < end))).scalar() or 0
-    active_d = (await db.execute(select(func.count(func.distinct(Order.driver_id))).where(Order.created_at >= start, Order.created_at < end,
+    active_c = (await db.execute(select(func.count(func.distinct(Order.customer_id))).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end))).scalar() or 0
+    active_d = (await db.execute(select(func.count(func.distinct(Order.driver_id))).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end,
                                                                                           Order.driver_id.is_not(None)))).scalar() or 0
     signups = (await db.execute(select(func.count()).select_from(User).where(User.role.in_([Role.CUSTOMER, Role.DRIVER]),
                                                                             User.created_at >= start, User.created_at < end))).scalar() or 0
@@ -174,7 +174,7 @@ async def metrics(request: Request, db: AsyncSession = Depends(get_db)):
     mrr = (await db.execute(select(func.coalesce(func.sum(Subscription.commission), 0)).where(Subscription.status == "ACTIVE"))).scalar()
     online = (await db.execute(select(func.count()).select_from(DriverProfile).where(DriverProfile.is_online.is_(True)))).scalar() or 0
     waits = (await db.execute(select(Order.accepted_at, Order.driver_arrived_at).where(
-        Order.created_at >= start, Order.created_at < end, Order.accepted_at.is_not(None), Order.driver_arrived_at.is_not(None)))).all()
+        Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end, Order.accepted_at.is_not(None), Order.driver_arrived_at.is_not(None)))).all()
     avg_pick = round(sum((b - a).total_seconds() for a, b in waits) / len(waits) / 60, 1) if waits else 0
     return {"revenue_net": rev["net"], "vat": rev["vat"], "revenue_gross": rev["gross"], "active_customers": active_c, "active_tenants": active_d,
             "orders": orders, "mrr": m(mrr), "new_signups": signups, "failed_payments": failed,
