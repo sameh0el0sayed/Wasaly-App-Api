@@ -23,19 +23,31 @@ class Connection:
     user_id: int
     is_admin: bool
     queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(maxsize=QUEUE_SIZE))
+    did: str | None = None  # driver device the stream belongs to
 
 
 class Hub:
     def __init__(self) -> None:
         self.connections: set[Connection] = set()
 
-    def connect(self, user_id: int, is_admin: bool) -> Connection:
-        c = Connection(user_id, is_admin)
+    def connect(self, user_id: int, is_admin: bool, did: str | None = None) -> Connection:
+        c = Connection(user_id, is_admin, did=did)
         self.connections.add(c)
         return c
 
     def disconnect(self, c: Connection) -> None:
         self.connections.discard(c)
+
+    def replace_driver_streams(self, user_id: int, keep_did: str | None) -> None:
+        """A driver signed in on another device: tell the old device's streams SESSION_REPLACED and close them."""
+        for c in list(self.connections):
+            if c.user_id == user_id and c.did != keep_did:
+                if c.queue.full():
+                    c.queue.get_nowait()
+                c.queue.put_nowait({"type": "SESSION_REPLACED", "code": "SESSION_REPLACED"})
+                if c.queue.full():
+                    c.queue.get_nowait()
+                c.queue.put_nowait(None)
 
     def publish(self, payload: dict, audience: set[int]) -> None:
         """Admins receive everything; other users only events that name them. Never blocks, never raises."""

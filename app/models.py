@@ -101,6 +101,9 @@ class User(Base):
     location_consent: Mapped[bool] = mapped_column(Boolean, default=False)
     location_consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     is_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # synthetic stress-test account
+    active_device_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # DRIVER: the one device that may hold a session
+    active_device_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    active_device_info: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # model / os / app_version when the app sends them
 
     driver_profile: Mapped["DriverProfile | None"] = relationship(
         back_populates="user", uselist=False, lazy="selectin")

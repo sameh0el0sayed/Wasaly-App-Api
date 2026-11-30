@@ -209,6 +209,7 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | SCHEDULE_TOO_SOON | routers/orders.py |
 | SERVICE_DISABLED | routers/services_v30.py |
 | SERVICE_NOT_FOUND | routers/services_v30.py |
+| SESSION_REPLACED | deps.py, services/sessions.py |
 | SHARE_DISABLED | routers/v11.py |
 | SHARE_EXPIRED | routers/v11.py |
 | SHARE_NOT_FOUND | routers/v11.py |

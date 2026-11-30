@@ -68,10 +68,12 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def create_access_token(user_id: int, token_version: int, minutes: int = 0) -> str:
+def create_access_token(user_id: int, token_version: int, minutes: int = 0, did: str | None = None) -> str:
     """minutes=0 -> legacy non-expiring token (validity decided only by token_version); >0 -> short-lived token (used with refresh tokens)."""
     life = timedelta(minutes=minutes) if minutes and minutes > 0 else timedelta(days=36500)
     payload = {"sub": str(user_id), "tv": token_version, "typ": "access", "iat": _now(), "exp": _now() + life}
+    if did:
+        payload["did"] = did  # driver: the device this session belongs to
     return jwt.encode(payload, settings.secret_key, algorithm="HS256")
 
 

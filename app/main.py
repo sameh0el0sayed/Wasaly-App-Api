@@ -275,6 +275,10 @@ async def request_id_middleware(request: Request, call_next):
     import uuid
 
     from .services import command
+    from .services.sessions import request_device
+    h = request.headers
+    request_device.set({"device_id": (h.get("x-device-id") or "").strip()[:64], "model": (h.get("x-device-model") or "")[:60],
+                        "os": (h.get("x-os") or h.get("x-device-os") or "")[:40], "app_version": (h.get("x-app-version") or "")[:20]})
     rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
     t0 = time.time()
     path = request.url.path

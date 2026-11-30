@@ -74,7 +74,10 @@ async def switch_role(body: SwitchIn, user: User = Depends(current_user), db: As
     user.role = body.role
     await db.commit()
     await db.refresh(user)
-    return {"user": user_public(user), "access_token": create_access_token(user.id, user.token_version), "token_type": "bearer"}
+    from ..services import sessions
+    did = await sessions.claim_device(db, user)
+    await db.commit()
+    return {"user": user_public(user), "access_token": create_access_token(user.id, user.token_version, did=did), "token_type": "bearer"}
 
 
 # ---------------- application ----------------

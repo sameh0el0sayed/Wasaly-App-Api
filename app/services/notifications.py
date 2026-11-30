@@ -60,17 +60,28 @@ def _firebase():
     return _app
 
 
+async def silent_push(db: AsyncSession, user_id: int, ntype: str, data: dict | None = None) -> None:
+    """Data-only push (no sound, no banner) to every device token of the user; the app reacts to `type`."""
+    tokens = (await db.execute(select(DeviceToken.token).where(DeviceToken.user_id == user_id))).scalars().all()
+    for t in tokens:
+        task = asyncio.create_task(send_push(t, "", "", {"type": ntype, "silent": "1", **{k: str(v) for k, v in (data or {}).items()}}))
+        _pending.add(task)
+        task.add_done_callback(_pending.discard)
+
+
 def _send_sync(token: str, title: str, body: str, data: dict) -> str:
     """Returns 'ok', 'invalid' (token is dead: delete it) or 'error'."""
     from firebase_admin import exceptions, messaging
+    silent = data.get("silent") == "1"
     try:
         messaging.send(messaging.Message(
-            token=token, notification=messaging.Notification(title=title, body=body),
+            token=token, notification=None if silent else messaging.Notification(title=title, body=body),
             data={k: str(v) for k, v in data.items()},
             android=messaging.AndroidConfig(
                 priority="high",
                 notification=messaging.AndroidNotification(channel_id="new_offers") if data.get("type") == "NEW_OFFER" else None),
-            apns=messaging.APNSConfig(headers={"apns-priority": "10"})), app=_app)
+            apns=messaging.APNSConfig(headers={"apns-priority": "5" if silent else "10"},
+                                      payload=messaging.APNSPayload(aps=messaging.Aps(content_available=True)) if silent else None)), app=_app)
         return "ok"
     except messaging.UnregisteredError:
         return "invalid"

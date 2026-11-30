@@ -12673,5 +12673,40 @@
   "key": "v54.stress.cleanup.FAILED",
   "en": "Delete failed",
   "ar": "فشل الحذف"
+ },
+ {
+  "key": "err.SESSION_REPLACED",
+  "en": "Your account was signed in on another device, so you were signed out here.",
+  "ar": "تم تسجيل الدخول إلى حسابك من جهاز آخر، لذلك تم تسجيل خروجك من هذا الجهاز."
+ },
+ {
+  "key": "v55.device.title",
+  "en": "Active device",
+  "ar": "الجهاز النشط"
+ },
+ {
+  "key": "v55.device.none",
+  "en": "Not signed in on any device",
+  "ar": "غير مسجّل الدخول على أي جهاز"
+ },
+ {
+  "key": "v55.device.since",
+  "en": "Since",
+  "ar": "منذ"
+ },
+ {
+  "key": "v55.device.end_session",
+  "en": "End session",
+  "ar": "إنهاء الجلسة"
+ },
+ {
+  "key": "v55.device.end_session_confirm",
+  "en": "Sign this driver out of their device?",
+  "ar": "تسجيل خروج هذا السائق من جهازه؟"
+ },
+ {
+  "key": "v55.device.ended",
+  "en": "Session ended",
+  "ar": "تم إنهاء الجلسة"
  }
 ]

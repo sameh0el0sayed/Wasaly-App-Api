@@ -69,6 +69,9 @@ async def get_driver_full(driver_id: int, reveal_cpr: bool = False, admin: User 
     d["service_areas"] = await _driver_areas(db, u.id)
     d["payout"] = {"method": p.payout_method, "account": ("****" + acc[-4:]) if acc else None, "holder_name": p.payout_holder_name}
     d["mode"] = p.mode
+    d["active_device"] = ({"device_id": u.active_device_id[-6:], "since": u.active_device_at.isoformat() if u.active_device_at else None,
+                           "model": (u.active_device_info or {}).get("model"), "os": (u.active_device_info or {}).get("os"),
+                           "app_version": (u.active_device_info or {}).get("app_version")} if u.active_device_id else None)
     d["last_location"] = {"lat": p.last_lat, "lng": p.last_lng} if p.last_lat is not None else None
     by_status = dict((await db.execute(select(Order.order_status, func.count()).where(Order.driver_id == u.id).group_by(Order.order_status))).all())
     earned = (await db.execute(select(func.coalesce(func.sum(Order.driver_earning), 0)).where(
@@ -77,6 +80,26 @@ async def get_driver_full(driver_id: int, reveal_cpr: bool = False, admin: User 
     d["corrections"] = [{"id": c.id, "field": c.field, "reason": c.reason, "status": c.status} for c in (await db.execute(
         select(ProfileChange).where(ProfileChange.user_id == u.id, ProfileChange.status.in_(["OPEN", "SUBMITTED", "PENDING_REVIEW"])).order_by(ProfileChange.id))).scalars()]
     return d
+
+
+@router.post("/drivers/{driver_id}/end-session")
+async def end_driver_session(driver_id: int, admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+    """Signs the driver out of their device: every session revoked, active device cleared, driver offline."""
+    from ...services import cache, map_matching, sessions
+    from ...services.notifications import silent_push
+    from ...services.realtime import hub
+    u = await _driver(db, driver_id)
+    await silent_push(db, u.id, "SESSION_REPLACED")
+    hub.replace_driver_streams(u.id, None)
+    u.token_version += 1  # also kills legacy non-expiring access tokens
+    await sessions.revoke_all(db, u.id)
+    u.active_device_id = u.active_device_at = u.active_device_info = None
+    await force_offline(db, u.id)
+    map_matching.clear_driver(u.id)
+    await cache.clear_location(u.id)
+    audit(db, admin.id, "DRIVER_SESSION_ENDED", "user", u.id)
+    await db.commit()
+    return {"ok": True}
 
 
 @router.put("/drivers/{driver_id}/service-areas")
