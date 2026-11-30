@@ -374,7 +374,7 @@ async def refresh_token(user: User = Depends(current_user)):
     if len(hits) >= 30:
         raise HTTPException(429, {"code": "RATE_LIMITED"})
     _REFRESH_HITS[user.id] = [*hits, now]
-    return {"access_token": create_access_token(user.id, user.token_version, did=user.active_device_id if user.role == Role.DRIVER else None), "token_type": "bearer"}
+    return {"access_token": create_access_token(user.id, user.token_version, did=user.active_device_id), "token_type": "bearer"}
 
 
 async def _tokens(db: AsyncSession, user: User, device_id: str | None = None) -> dict:
@@ -396,8 +396,7 @@ async def token_refresh(body: RefreshIn, db: AsyncSession = Depends(get_db)):
 @router.post("/auth/logout")
 async def logout(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     user.token_version += 1  # invalidates every issued token for this user
-    if user.role == Role.DRIVER:
-        user.active_device_id = user.active_device_at = user.active_device_info = None
+    user.active_device_id = user.active_device_at = user.active_device_info = None  # logout = signed out everywhere
     await sessions.revoke_all(db, user.id)
     await db.commit()
     return {"ok": True}
@@ -411,7 +410,7 @@ async def change_password(body: ChangePasswordIn, user: User = Depends(current_u
     user.password_hash, user.must_change_password = hash_password(body.new_password), False
     user.token_version += 1
     await db.commit()
-    return {"access_token": create_access_token(user.id, user.token_version, did=user.active_device_id if user.role == Role.DRIVER else None), "token_type": "bearer"}
+    return {"access_token": create_access_token(user.id, user.token_version, did=user.active_device_id), "token_type": "bearer"}
 
 
 @router.post("/auth/forgot-password", status_code=202, dependencies=[Depends(limit("forgot", 5, 3600))])

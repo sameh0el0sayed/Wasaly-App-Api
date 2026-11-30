@@ -42,33 +42,35 @@ async def claim_device(db, user: User, device_id: str | None = None) -> str | No
     """DRIVER only: the signing-in device becomes the one active device. A different previous device is signed out
     (all its refresh tokens revoked, driver set offline with the stale location cleared, silent SESSION_REPLACED push).
     Returns the device id for the access-token claim 'did' (None for other roles). Caller commits."""
-    from ..constants import Role
-    if user.role != Role.DRIVER:
-        return None
     hdr = request_device.get() or {}
     dev = ((hdr.get("device_id") or device_id or "").strip() or uuid.uuid4().hex)[:64]
     if user.active_device_id and user.active_device_id != dev:
-        from . import cache, map_matching
-        from .dispatch import force_offline
+        from ..constants import Role
         from .notifications import silent_push
         from .realtime import hub
-        hub.replace_driver_streams(user.id, dev)
+        hub.replace_driver_streams(user.id, dev)  # every other open stream (web, other phone) is closed
         await silent_push(db, user.id, "SESSION_REPLACED")  # tokens of the old device: read before the new one registers
         await revoke_all(db, user.id)
-        await force_offline(db, user.id)
-        map_matching.clear_driver(user.id)
-        await cache.clear_location(user.id)
+        if user.role == Role.DRIVER:  # stale coordinates must not feed dispatch
+            from . import cache, map_matching
+            from .dispatch import force_offline
+            await force_offline(db, user.id)
+            map_matching.clear_driver(user.id)
+            await cache.clear_location(user.id)
     user.active_device_id, user.active_device_at = dev, utcnow()
     info = {k: hdr[k] for k in ("model", "os", "app_version") if hdr.get(k)}
     user.active_device_info = info or None
     return dev
 
 
-async def issue(db, user: User, device_id: str | None = None, family_id: str | None = None, rotating: bool = False) -> dict:
-    """New access + refresh token pair (caller commits). rotating=True: a refresh of an existing session (no device takeover)."""
-    from ..constants import Role
+async def issue(db, user: User, device_id: str | None = None, family_id: str | None = None, rotating: bool = False,
+                claim: bool = True) -> dict:
+    """New access + refresh token pair (caller commits). rotating=True: a refresh of an existing session (no device takeover).
+    claim=False (impersonation): joins the current device without signing anyone out."""
     if rotating:
-        did = device_id if user.role == Role.DRIVER else None
+        did = device_id
+    elif not claim:
+        did = device_id = user.active_device_id
     else:
         did = await claim_device(db, user, device_id)
         device_id = did or device_id
@@ -91,7 +93,7 @@ async def rotate(db, raw: str) -> dict:
     if not row:
         raise _unauthorized()
     owner = await db.get(User, row.user_id)
-    if owner and owner.role == "DRIVER" and owner.active_device_id and row.device_id != owner.active_device_id:
+    if owner and owner.active_device_id and row.device_id != owner.active_device_id:
         raise _session_replaced()  # the session was taken over by another device: the app must NOT fall back to a silent re-login
     if row.revoked_at or row.expires_at <= now:
         raise _unauthorized()

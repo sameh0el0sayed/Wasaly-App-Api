@@ -203,7 +203,7 @@ async def _login(access_token: str, device_id, request: Request, db: AsyncSessio
     kyc.apply_claims(user, claims, info)
     from .corporate import _c, provision_from_claims
     company = await provision_from_claims(db, user, {**info, **claims})
-    tokens = await sessions.issue(db, user, device_id)
+    tokens = await sessions.issue(db, user, device_id, claim=not act)
     await db.commit()
     return {"user": user_public(user), **tokens, "impersonated_by": act, "sso": True,
             "account_type": "company" if company else "personal", "company": _c(company) if company else None}
