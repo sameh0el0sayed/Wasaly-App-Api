@@ -31,7 +31,7 @@ These rules can only be changed by the owner through PCC.
 - Apps/frontends: English first launch, language switch, LTR/RTL automatic, no hard-coded UI text, Western digits, BHD 3 decimals, VAT 10% shown separately.
 
 ## Owner circulars
-- At the start of every session, and every hour from 05:00 to 12:00 Asia/Bahrain, read CIRCULAR.md from the remote default branch (git fetch, then read origin/<branch>:CIRCULAR.md; do not merge/reset anything else).
+- At the start of every session, at 03:30, and every hour from 05:00 to 12:00 Asia/Bahrain, read CIRCULAR.md from the remote default branch (git fetch, then read origin/<branch>:CIRCULAR.md; do not merge/reset anything else).
 - If it holds a circular: execute it fully, following all other rules (own repo only, server rules, language rules).
 - When done: replace the content of CIRCULAR.md with 'No active circular.' and commit both together with the line 'Circular-Ack: <circular id>' in the commit message, then push.
 - If it cannot be executed: leave the file as is and tell the owner why.
