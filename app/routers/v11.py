@@ -412,7 +412,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 22px}
 <header><div class="logo">Wasaly &middot; وصلي</div><button class="lang" id="lg"></button></header>
 <div id="m"></div>
 <div class="wrap"><div class="card" id="s">...</div><div class="card" id="dv" hidden></div><div class="card"><ul class="tl" id="tl"></ul></div><div class="card" id="rt"></div></div>
-<footer>Powered By Phoenix Systems</footer>
+<footer>Powered By Phoenix AI Systems</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const T="__TOKEN__",Q=new URLSearchParams(location.search);
