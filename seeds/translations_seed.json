@@ -12748,5 +12748,55 @@
   "key": "v54.stress.abort.STRESS_SETUP_FAILED",
   "ar": "تعذّر تجهيز بيانات الاختبار",
   "en": "Test data could not be prepared"
+ },
+ {
+  "key": "v56.qa.login",
+  "ar": "تسجيل الدخول",
+  "en": "Sign in"
+ },
+ {
+  "key": "v56.qa.new_order",
+  "ar": "طلب جديد",
+  "en": "New order"
+ },
+ {
+  "key": "v56.qa.my_orders",
+  "ar": "طلباتي",
+  "en": "My orders"
+ },
+ {
+  "key": "v56.qa.payments",
+  "ar": "المدفوعات",
+  "en": "Payments"
+ },
+ {
+  "key": "v56.qa.account",
+  "ar": "حسابي",
+  "en": "My account"
+ },
+ {
+  "key": "v56.qa.start_work",
+  "ar": "بدء العمل",
+  "en": "Start working"
+ },
+ {
+  "key": "v56.qa.trips",
+  "ar": "رحلاتي",
+  "en": "My trips"
+ },
+ {
+  "key": "v56.qa.earnings",
+  "ar": "أرباحي",
+  "en": "Earnings"
+ },
+ {
+  "key": "v56.qa.radar",
+  "ar": "الرادار المباشر",
+  "en": "Live radar"
+ },
+ {
+  "key": "v56.qa.orders",
+  "ar": "الطلبات",
+  "en": "Orders"
  }
 ]
