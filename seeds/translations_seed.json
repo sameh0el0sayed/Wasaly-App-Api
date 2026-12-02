@@ -12708,5 +12708,20 @@
   "key": "v55.device.ended",
   "en": "Session ended",
   "ar": "تم إنهاء الجلسة"
+ },
+ {
+  "key": "v54.stress.setup",
+  "en": "Test data preparation",
+  "ar": "تجهيز بيانات الاختبار"
+ },
+ {
+  "key": "v54.stress.concurrency",
+  "en": "Concurrent operations",
+  "ar": "العمليات المتزامنة"
+ },
+ {
+  "key": "err.STRESS_SETUP_FAILED",
+  "en": "Test data could not be prepared.",
+  "ar": "تعذّر تجهيز بيانات الاختبار."
  }
 ]

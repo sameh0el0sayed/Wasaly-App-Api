@@ -222,6 +222,7 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | STRESS_ALREADY_RUNNING | routers/stress_tests.py |
 | STRESS_NOT_FOUND | routers/stress_tests.py |
 | STRESS_OUTSIDE_WINDOW | routers/stress_tests.py |
+| STRESS_SETUP_FAILED | services/stress_test.py (abort_reason of a FAILED run) |
 | STRESS_SIZE_NOT_ALLOWED | routers/stress_tests.py |
 | SWITCH_BLOCKED_ACTIVE_ORDER | routers/v15.py |
 | SWITCH_BLOCKED_ACTIVE_TRIP | routers/v15.py |

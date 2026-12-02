@@ -5,6 +5,7 @@ Runs inside the single API worker (no extra process, container or replica). Ever
 import asyncio
 import logging
 import os
+import re
 import time
 from datetime import date, timedelta
 from zoneinfo import ZoneInfo
@@ -13,10 +14,11 @@ from fastapi import HTTPException
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
+from ..config import settings
 from ..constants import AccountStatus, Role
 from ..database import Base, SessionLocal, engine
-from ..models import DriverProfile, DriverServiceArea, OrderOffer, StressTestRun, User, Vehicle, utcnow
-from ..schemas import ArrivedIn, AvailabilityIn, DriverLocationIn, OrderCreateIn, StartTripIn
+from ..models import DriverProfile, DriverServiceArea, DriverWorkSession, OrderOffer, StressTestRun, User, Vehicle, utcnow
+from ..schemas import ArrivedIn, DriverLocationIn, OrderCreateIn, StartTripIn
 from .geo import find_area
 from .test_ctx import is_test_ctx
 
@@ -33,6 +35,7 @@ MEM_LIMIT = 85.0
 POOL_SECONDS = 5
 ERROR_RATE_ABORT = 0.20
 RAMP_ERROR_RATE, RAMP_P95_MS = 0.05, 5000
+SETUP_FAIL_RATE = 0.05
 
 
 def in_window(now=None) -> bool:
@@ -67,6 +70,8 @@ class State:
         self.pool_peak = 0
         self.breaking: dict | None = None
         self.cleanup = {"status": "PENDING", "deleted_rows": 0}
+        self.setup = {"status": "PENDING", "done": 0, "total": 0, "duration_ms": 0, "errors": {}}
+        self.concurrency = max(1, settings.db_pool_size - 2)  # the real app always keeps >= 2 pooled connections
         self.stop = asyncio.Event()
         self.settled = asyncio.Event()  # set when the status is final (cleanup may still run)
         self.task: asyncio.Task | None = None
@@ -102,7 +107,8 @@ class State:
              "totals": {"ok": self.ok, "failed": self.failed, "error_codes": dict(self.codes)},
              "server": {"cpu_peak_pct": round(self.cpu_peak, 1), "mem_peak_pct": round(self.mem_peak, 1), "db_pool_peak": self.pool_peak,
                         "load_peak": round(self.load_peak, 2)},
-             "cleanup": dict(self.cleanup), "steps": self.steps}
+             "cleanup": dict(self.cleanup), "steps": self.steps, "setup": dict(self.setup),
+             "effective_concurrency": self.concurrency}
         if self.abort_reason:
             v["abort_reason"] = self.abort_reason
         if self.breaking:
@@ -186,39 +192,71 @@ async def _monitor(st: State) -> None:
 
 
 # ---------------- synthetic data ----------------
-async def _setup(run_id: int, step: int, n: int, area_id: int) -> list[tuple[int, int]]:
-    """n customers + n approved, online-able drivers (+ vehicle, service area). Returns [(customer_id, driver_id)]."""
+class SetupFailed(Exception):
+    pass
+
+
+BATCH = 50  # rows per setup statement group, strictly one batch at a time (the runner must not starve the API of DB connections)
+
+
+def _setup_code(e: BaseException) -> str:
+    return "SETUP_" + _code(e)
+
+
+async def _setup(st: State, run_id: int, step: int, n: int, area_id: int) -> list[tuple[int, int]]:
+    """Phase 'setup' (not part of any stage result): n customers + n approved drivers (vehicle, service area, already online in LIVE mode
+    at the test point) created with bulk inserts in small sequential batches. Returns [(customer_id, driver_id)]."""
+    t0 = time.monotonic()
+    st.setup = {"status": "RUNNING", "done": 0, "total": n, "duration_ms": 0, "errors": {}}
+    st.current_stage = "setup"
     pairs: list[tuple[int, int]] = []
+    failed = 0
     expiry = date.today() + timedelta(days=365)
-    for lo in range(0, n, 250):
-        async with SessionLocal() as db:
-            cs, ds = [], []
-            for i in range(lo, min(n, lo + 250)):
-                c = User(full_name=f"TEST-Customer-{i}", phone=f"TEST-C{run_id}-{step}-{i}"[:20], password_hash="!", role=Role.CUSTOMER,
-                         account_status=AccountStatus.APPROVED, is_test=True, kyc_level="verified_plus", language="en")
-                d = User(full_name=f"TEST-Driver-{i}", phone=f"TEST-D{run_id}-{step}-{i}"[:20], password_hash="!", role=Role.DRIVER,
-                         account_status=AccountStatus.APPROVED, is_test=True, kyc_level="verified_plus", language="en", location_consent=True)
-                cs.append(c)
-                ds.append(d)
-            db.add_all(cs + ds)
-            await db.flush()
-            for i, d in zip(range(lo, lo + len(ds)), ds, strict=True):
-                db.add(DriverProfile(user_id=d.id, license_number_encrypted="TEST", license_expiry_date=expiry, driver_status=AccountStatus.APPROVED))
-                db.add(Vehicle(driver_id=d.id, make="TEST", model="TEST", year=2022, color="TEST", plate_number=f"T{run_id}-{step}-{i}"[:20],
-                               passenger_capacity=4, vehicle_status=AccountStatus.APPROVED, photos={}))
-                db.add(DriverServiceArea(driver_id=d.id, service_area_id=area_id))
-            await db.commit()
-            pairs += [(c.id, d.id) for c, d in zip(cs, ds, strict=True)]
+    now = utcnow()
+    for lo in range(0, n, BATCH):
+        idx = range(lo, min(n, lo + BATCH))
+        try:
+            async with SessionLocal() as db:
+                cs = [User(full_name=f"TEST-Customer-{i}", phone=f"TEST-C{run_id}-{step}-{i}"[:20], password_hash="!", role=Role.CUSTOMER,
+                           account_status=AccountStatus.APPROVED, is_test=True, kyc_level="verified_plus", language="en") for i in idx]
+                ds = [User(full_name=f"TEST-Driver-{i}", phone=f"TEST-D{run_id}-{step}-{i}"[:20], password_hash="!", role=Role.DRIVER,
+                           account_status=AccountStatus.APPROVED, is_test=True, kyc_level="verified_plus", language="en", location_consent=True) for i in idx]
+                db.add_all(cs + ds)
+                await db.flush()
+                db.add_all([DriverProfile(user_id=d.id, license_number_encrypted="TEST", license_expiry_date=expiry, driver_status=AccountStatus.APPROVED,
+                                          is_online=True, mode="LIVE", last_lat=MANAMA[0], last_lng=MANAMA[1]) for d in ds])
+                db.add_all([Vehicle(driver_id=d.id, make="TEST", model="TEST", year=2022, color="TEST", plate_number=f"T{run_id}-{step}-{i}"[:20],
+                                    passenger_capacity=4, vehicle_status=AccountStatus.APPROVED, photos={}) for i, d in zip(idx, ds, strict=True)])
+                db.add_all([DriverServiceArea(driver_id=d.id, service_area_id=area_id) for d in ds])
+                db.add_all([DriverWorkSession(driver_id=d.id, online_at=now) for d in ds])
+                await db.commit()
+                pairs += [(c.id, d.id) for c, d in zip(cs, ds, strict=True)]
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            failed += len(idx)
+            c = _setup_code(e)
+            st.setup["errors"][c] = st.setup["errors"].get(c, 0) + len(idx)
+        st.setup["done"] = min(n, lo + BATCH)
+        st.setup["duration_ms"] = round((time.monotonic() - t0) * 1000)
+    st.setup["status"] = "FAILED" if failed > n * SETUP_FAIL_RATE else "DONE"
+    if st.setup["status"] == "FAILED":
+        raise SetupFailed()
     return pairs
 
 
 def _code(e: BaseException) -> str:
+    """Stable UPPER_SNAKE code: the API error code when there is one, else the exception class without Python naming noise."""
     if isinstance(e, HTTPException):
         d = e.detail
         if isinstance(d, dict) and d.get("code"):
             return str(d["code"])
         return f"HTTP_{e.status_code}"
-    return type(e).__name__.upper()
+    name = type(e).__name__
+    if "timeout" in name.lower():
+        return "TIMEOUT"
+    name = re.sub(r"(Error|Exception)$", "", name) or name
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() or "UNKNOWN"
 
 
 async def _timed(st: State, stage: str, sem: asyncio.Semaphore, fn) -> tuple[bool, object]:
@@ -246,25 +284,11 @@ async def _step(st: State, run_id: int, step_no: int, n: int, area_id: int) -> d
     from ..routers import driver as drv
     from ..routers import orders as ords
     st.stage_data = {}
-    st.current_stage = "setup"
     st.total = n * len(STAGES)
     st.done = 0
-    pairs = await _setup(run_id, step_no, n, area_id)
-    sem = asyncio.Semaphore(n)
-
-    async def go_online(did: int):
-        async def f(u, db):
-            try:
-                return await drv.availability(AvailabilityIn(mode="LIVE"), u, db)
-            except HTTPException:
-                await db.rollback()
-                return await drv.availability(AvailabilityIn(mode="NORMAL"), u, db)
-        return await _as(did, f)
-
-    res = await asyncio.gather(*[go_online(d) for _, d in pairs], return_exceptions=True)
-    for r in res:
-        if isinstance(r, BaseException):
-            st.codes["SETUP_" + _code(r)] = st.codes.get("SETUP_" + _code(r), 0) + 1
+    pairs = await _setup(st, run_id, step_no, n, area_id)
+    n = len(pairs)
+    sem = asyncio.Semaphore(st.concurrency)  # all tasks are released together; the semaphore decides how many hit the DB at once
 
     alive = list(range(n))  # indexes still progressing
     order_ids: dict[int, int] = {}
@@ -439,9 +463,11 @@ async def _main(st: State) -> None:
     except asyncio.CancelledError:
         st.status = "ABORTED"
         st.abort_reason = st.abort_reason or "STOPPED_BY_ADMIN"
+    except SetupFailed:
+        st.status, st.abort_reason = "FAILED", "STRESS_SETUP_FAILED"
     except Exception as e:  # noqa: BLE001
         log.exception("stress test failed")
-        st.status, st.abort_reason = "FAILED", type(e).__name__
+        st.status, st.abort_reason = "FAILED", _code(e)
     st.stop.set()
     st.current_stage = None
     st.finished_at = utcnow()
