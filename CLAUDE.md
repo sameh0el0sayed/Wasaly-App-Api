@@ -31,8 +31,8 @@ These rules can only be changed by the owner through PCC.
 - Apps/frontends: English first launch, language switch, LTR/RTL automatic, no hard-coded UI text, Western digits, BHD 3 decimals, VAT 10% shown separately.
 
 ## Owner circulars
-- Central file: https://phoenixsystems.online/control-api/api/v1/public/circular (source: phoenix-command-control-api, CIRCULAR.md). There is no per-repo CIRCULAR.md any more.
-- Read it at the start of every session, at 03:30, and every hour from 05:00 to 12:00 Asia/Bahrain.
-- Execute circulars addressed to this system (wasaly / all) whose id does not yet appear in this repo's git log as 'Circular-Ack: <id>', following all other rules (own repo only, server rules, language rules).
-- Commit with the line 'Circular-Ack: <id>' and push. Never copy or edit the central file.
-- If a circular cannot be executed: do not ack it and tell the owner why.
+- Central file: https://phoenixsystems.online/control-api/api/v1/public/circular (source: phoenix-command-control-api, CIRCULAR.md). There is no per-repo CIRCULAR.md.
+- Read it only when a new session starts and whenever the owner messages. No scheduled circular checks (C-20261201-05).
+- Execute circulars addressed to this system (wasaly / all) whose id is not yet in this repo's git log as 'Circular-Ack: <id>' and whose DONE line does not list this repo, following all other rules (own repo only, server rules, language rules). Commit with 'Circular-Ack: <id>' and push. Never copy or edit the central file.
+- Replies (done, question, blocker, note) go as ONE appended line in REPLIES.md in the PCC repo (owner exception: only that file, append only), never to the owner.
+- A check that finds nothing new writes nothing at all (C-20261201-04).
