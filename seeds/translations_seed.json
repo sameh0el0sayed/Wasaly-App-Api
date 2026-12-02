@@ -12798,5 +12798,45 @@
   "key": "v56.qa.orders",
   "ar": "الطلبات",
   "en": "Orders"
+ },
+ {
+  "key": "v57.w.no_active",
+  "ar": "لا يوجد طلب جارٍ",
+  "en": "No active order"
+ },
+ {
+  "key": "v57.w.active_order",
+  "ar": "الطلب الجاري",
+  "en": "Active order"
+ },
+ {
+  "key": "v57.w.today",
+  "ar": "اليوم",
+  "en": "Today"
+ },
+ {
+  "key": "v57.w.trips",
+  "ar": "رحلات",
+  "en": "trips"
+ },
+ {
+  "key": "v57.w.trips_today",
+  "ar": "رحلات اليوم",
+  "en": "Trips today"
+ },
+ {
+  "key": "v57.w.drivers_online",
+  "ar": "سائقون متصلون",
+  "en": "Drivers online"
+ },
+ {
+  "key": "v57.w.pending",
+  "ar": "بانتظار المراجعة",
+  "en": "Pending review"
+ },
+ {
+  "key": "v57.w.track",
+  "ar": "تتبّع",
+  "en": "Track"
  }
 ]
