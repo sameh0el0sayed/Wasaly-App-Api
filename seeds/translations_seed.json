@@ -12723,5 +12723,30 @@
   "key": "err.STRESS_SETUP_FAILED",
   "en": "Test data could not be prepared.",
   "ar": "تعذّر تجهيز بيانات الاختبار."
+ },
+ {
+  "key": "v54.stress.samples",
+  "ar": "أمثلة الأخطاء",
+  "en": "Error samples"
+ },
+ {
+  "key": "err.DB_ERROR",
+  "ar": "خطأ في قاعدة البيانات.",
+  "en": "Database error."
+ },
+ {
+  "key": "err.DB_CONSTRAINT",
+  "ar": "مخالفة لقيد في قاعدة البيانات.",
+  "en": "Database constraint violated."
+ },
+ {
+  "key": "err.DB_LOCK_TIMEOUT",
+  "ar": "انتهت مهلة قفل قاعدة البيانات.",
+  "en": "Database lock timed out."
+ },
+ {
+  "key": "v54.stress.abort.STRESS_SETUP_FAILED",
+  "ar": "تعذّر تجهيز بيانات الاختبار",
+  "en": "Test data could not be prepared"
  }
 ]

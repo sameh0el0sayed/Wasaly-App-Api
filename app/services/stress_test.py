@@ -15,7 +15,7 @@ from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..config import settings
-from ..constants import AccountStatus, Role
+from ..constants import AccountStatus, OfferStatus, Role
 from ..database import Base, SessionLocal, engine
 from ..models import DriverProfile, DriverServiceArea, DriverWorkSession, OrderOffer, StressTestRun, User, Vehicle, utcnow
 from ..schemas import ArrivedIn, DriverLocationIn, OrderCreateIn, StartTripIn
@@ -77,8 +77,10 @@ class State:
         self.task: asyncio.Task | None = None
         self.monitor: asyncio.Task | None = None
 
-    def add_result(self, stage: str, ok: bool, ms: float, code: str | None) -> None:
+    def add_result(self, stage: str, ok: bool, ms: float, code: str | None, sample: dict | None = None) -> None:
         d = self.stage_data.setdefault(stage, {"ok": 0, "failed": 0, "ms": [], "t0": time.monotonic(), "t1": time.monotonic()})
+        if not ok and sample is not None and len(d.setdefault("samples", [])) < 5:
+            d["samples"].append(sample)
         d["ok" if ok else "failed"] += 1
         d["ms"].append(ms)
         d["t1"] = time.monotonic()
@@ -97,7 +99,7 @@ class State:
                 continue
             span = max(d["t1"] - d["t0"], 0.001)
             out.append({"stage": s, "ok": d["ok"], "failed": d["failed"], "p50_ms": pct(d["ms"], 50), "p95_ms": pct(d["ms"], 95),
-                        "max_ms": pct(d["ms"], 100), "rps": round((d["ok"] + d["failed"]) / span, 1)})
+                        "max_ms": pct(d["ms"], 100), "rps": round((d["ok"] + d["failed"]) / span, 1), "samples": list(d.get("samples", []))})
         return out
 
     def view(self) -> dict:
@@ -239,6 +241,15 @@ async def _setup(st: State, run_id: int, step: int, n: int, area_id: int) -> lis
             st.setup["errors"][c] = st.setup["errors"].get(c, 0) + len(idx)
         st.setup["done"] = min(n, lo + BATCH)
         st.setup["duration_ms"] = round((time.monotonic() - t0) * 1000)
+    if pairs:  # readiness probe: a synthetic driver must pass the same checks as a real one (approved, vehicle, online, in the service area)
+        from .dispatch import work_blockers
+        async with SessionLocal() as db:
+            probe = await db.get(User, pairs[0][1])
+            why = work_blockers(probe) if probe else ["DRIVER_MISSING"]
+            if why or not probe.driver_profile.is_online or probe.vehicle.vehicle_class != "STANDARD":
+                st.setup["errors"]["DRIVER_NOT_READY"] = n
+                log.error("stress setup: synthetic driver not ready: %s", why)
+                failed = n
     st.setup["status"] = "FAILED" if failed > n * SETUP_FAIL_RATE else "DONE"
     if st.setup["status"] == "FAILED":
         raise SetupFailed()
@@ -253,13 +264,23 @@ def _code(e: BaseException) -> str:
             return str(d["code"])
         return f"HTTP_{e.status_code}"
     name = type(e).__name__
-    if "timeout" in name.lower():
+    if isinstance(e, asyncio.TimeoutError) or "timeout" in name.lower():
         return "TIMEOUT"
+    from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+    if isinstance(e, DBAPIError):  # never split class names into letters: DB errors have their own stable codes
+        pg = str(getattr(e.orig, "sqlstate", None) or getattr(getattr(e.orig, "__cause__", None), "sqlstate", None) or "")
+        if pg.startswith("23"):
+            return "DB_CONSTRAINT"
+        if pg in ("55P03", "40P01", "40001", "57014"):
+            return "DB_LOCK_TIMEOUT"
+        return "DB_ERROR"
+    if isinstance(e, SQLAlchemyError):
+        return "DB_ERROR"
     name = re.sub(r"(Error|Exception)$", "", name) or name
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper() or "UNKNOWN"
 
 
-async def _timed(st: State, stage: str, sem: asyncio.Semaphore, fn) -> tuple[bool, object]:
+async def _timed(st: State, stage: str, sem: asyncio.Semaphore, fn, ctx: dict | None = None) -> tuple[bool, object]:
     async with sem:
         t0 = time.perf_counter()
         try:
@@ -269,7 +290,9 @@ async def _timed(st: State, stage: str, sem: asyncio.Semaphore, fn) -> tuple[boo
             raise
         except BaseException as e:  # noqa: BLE001
             ok, out, code = False, e, _code(e)
-        st.add_result(stage, ok, (time.perf_counter() - t0) * 1000, code)
+            log.error("stress %s failed (%s) ctx=%s", stage, code, ctx, exc_info=e)
+        sample = None if ok else {**(ctx or {}), "code": code, "message": (str(getattr(out, "orig", None) or out) or type(out).__name__)[:300]}
+        st.add_result(stage, ok, (time.perf_counter() - t0) * 1000, code, sample)
         return ok, out
 
 
@@ -297,7 +320,7 @@ async def _step(st: State, run_id: int, step_no: int, n: int, area_id: int) -> d
         nonlocal alive
         st.current_stage = stage
         st.stage_data[stage] = {"ok": 0, "failed": 0, "ms": [], "t0": time.monotonic(), "t1": time.monotonic()}
-        results = await asyncio.gather(*[_timed(st, stage, sem, make(i)) for i in alive])
+        results = await asyncio.gather(*[_timed(st, stage, sem, make(i), {"order_id": order_ids.get(i), "driver_id": pairs[i][1]}) for i in alive])
         alive = [i for i, (ok, _) in zip(alive, results, strict=True) if ok]
         return results
 
@@ -315,7 +338,14 @@ async def _step(st: State, run_id: int, step_no: int, n: int, area_id: int) -> d
     def accept(i: int):
         async def f():
             async def g(u, db):
-                oid = (await db.execute(select(OrderOffer.id).where(OrderOffer.order_id == order_ids[i], OrderOffer.driver_id == u.id))).scalars().first()
+                oid = None
+                for _ in range(50):  # the offer is written by dispatch: wait for it (max 5 s)
+                    oid = (await db.execute(select(OrderOffer.id).where(OrderOffer.order_id == order_ids[i], OrderOffer.driver_id == u.id,
+                                                                        OrderOffer.offer_status == OfferStatus.PENDING))).scalars().first()
+                    if oid is not None:
+                        break
+                    await db.rollback()
+                    await asyncio.sleep(0.1)
                 if oid is None:
                     raise HTTPException(404, {"code": "OFFER_NOT_FOUND"})
                 return await drv.accept_offer(oid, u, db)
