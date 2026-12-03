@@ -201,6 +201,8 @@ async def _login(access_token: str, device_id, request: Request, db: AsyncSessio
     user.failed_logins, user.locked_until, user.last_login_at, user.last_login_ip, user.last_seen_at = 0, None, now, ip, now
     user.login_count = (user.login_count or 0) + 1
     kyc.apply_claims(user, claims, info)
+    from ..services.phoenix360 import attach_pending
+    await attach_pending(db, user)  # Phoenix 360: businesses PCC created for this account
     from .corporate import _c, provision_from_claims
     company = await provision_from_claims(db, user, {**info, **claims})
     tokens = await sessions.issue(db, user, device_id, claim=not act)

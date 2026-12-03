@@ -258,3 +258,10 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | WHATSAPP_WEBHOOK_PROCESSING_FAILED | routers/auth.py |
 | WHATSAPP_WEBHOOK_SIGNATURE_INVALID | routers/auth.py |
 | WHATSAPP_WEBHOOK_VERIFICATION_FAILED | routers/auth.py |
+| AGE_CONFIRMATION_REQUIRED | routers/phoenix360.py |
+| UNKNOWN_DOCUMENT | routers/phoenix360.py |
+| UNSUBSCRIBE_LINK_INVALID | routers/phoenix360.py |
+| EXPORT_LINK_EXPIRED | routers/phoenix360.py |
+| ITEM_NOT_OWNED | routers/phoenix360.py |
+| TENANT_NOT_FOUND | routers/phoenix360.py, routers/control.py |
+| FIELD_REQUIRED | routers/phoenix360.py |

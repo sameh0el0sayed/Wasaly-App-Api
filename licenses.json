@@ -1,0 +1,170 @@
+[
+ {
+  "asset": "fastapi",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/fastapi/",
+  "commercial_use": true
+ },
+ {
+  "asset": "uvicorn",
+  "license": "BSD-3-Clause",
+  "source_url": "https://pypi.org/project/uvicorn/",
+  "commercial_use": true
+ },
+ {
+  "asset": "sqlalchemy",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/sqlalchemy/",
+  "commercial_use": true
+ },
+ {
+  "asset": "asyncpg",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/asyncpg/",
+  "commercial_use": true
+ },
+ {
+  "asset": "aiosqlite",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/aiosqlite/",
+  "commercial_use": true
+ },
+ {
+  "asset": "alembic",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/alembic/",
+  "commercial_use": true
+ },
+ {
+  "asset": "pydantic",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/pydantic/",
+  "commercial_use": true
+ },
+ {
+  "asset": "pydantic-settings",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/pydantic-settings/",
+  "commercial_use": true
+ },
+ {
+  "asset": "argon2-cffi",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/argon2-cffi/",
+  "commercial_use": true
+ },
+ {
+  "asset": "PyJWT",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/PyJWT/",
+  "commercial_use": true
+ },
+ {
+  "asset": "cryptography",
+  "license": "Apache-2.0 OR BSD-3-Clause",
+  "source_url": "https://pypi.org/project/cryptography/",
+  "commercial_use": true
+ },
+ {
+  "asset": "python-multipart",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/python-multipart/",
+  "commercial_use": true
+ },
+ {
+  "asset": "openpyxl",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/openpyxl/",
+  "commercial_use": true
+ },
+ {
+  "asset": "tzdata",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/tzdata/",
+  "commercial_use": true
+ },
+ {
+  "asset": "httpx",
+  "license": "BSD-3-Clause",
+  "source_url": "https://pypi.org/project/httpx/",
+  "commercial_use": true
+ },
+ {
+  "asset": "firebase-admin",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/firebase-admin/",
+  "commercial_use": true
+ },
+ {
+  "asset": "redis",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/redis/",
+  "commercial_use": true
+ },
+ {
+  "asset": "webauthn",
+  "license": "BSD-3-Clause",
+  "source_url": "https://pypi.org/project/webauthn/",
+  "commercial_use": true
+ },
+ {
+  "asset": "pyOpenSSL",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/pyOpenSSL/",
+  "commercial_use": true
+ },
+ {
+  "asset": "reportlab",
+  "license": "BSD-3-Clause",
+  "source_url": "https://pypi.org/project/reportlab/",
+  "commercial_use": true
+ },
+ {
+  "asset": "arabic-reshaper",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/arabic-reshaper/",
+  "commercial_use": true
+ },
+ {
+  "asset": "python-bidi",
+  "license": "LGPL-3.0",
+  "source_url": "https://pypi.org/project/python-bidi/",
+  "commercial_use": true
+ },
+ {
+  "asset": "h3",
+  "license": "Apache-2.0",
+  "source_url": "https://pypi.org/project/h3/",
+  "commercial_use": true
+ },
+ {
+  "asset": "h2",
+  "license": "MIT",
+  "source_url": "https://pypi.org/project/h2/",
+  "commercial_use": true
+ },
+ {
+  "asset": "OpenStreetMap map data and tiles",
+  "license": "ODbL-1.0 (attribution required)",
+  "source_url": "https://www.openstreetmap.org/copyright",
+  "commercial_use": true
+ },
+ {
+  "asset": "OSRM routing",
+  "license": "BSD-2-Clause",
+  "source_url": "https://github.com/Project-OSRM/osrm-backend",
+  "commercial_use": true
+ },
+ {
+  "asset": "PostgreSQL",
+  "license": "PostgreSQL License",
+  "source_url": "https://www.postgresql.org/about/licence/",
+  "commercial_use": true
+ },
+ {
+  "asset": "Redis",
+  "license": "RSALv2/SSPLv1 (server, self-hosted, unmodified)",
+  "source_url": "https://redis.io/legal/licenses/",
+  "commercial_use": true
+ }
+]

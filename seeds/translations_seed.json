@@ -12838,5 +12838,310 @@
   "key": "v57.w.track",
   "ar": "تتبّع",
   "en": "Track"
+ },
+ {
+  "key": "v58.legal.title",
+  "ar": "القانونية والخصوصية",
+  "en": "Legal & privacy"
+ },
+ {
+  "key": "v58.legal.settings_sub",
+  "ar": "الشروط والخصوصية وبياناتك وخيارات التسويق",
+  "en": "Terms, privacy, your data and marketing choices"
+ },
+ {
+  "key": "v58.legal.accept_title",
+  "ar": "قبل المتابعة",
+  "en": "Before you continue"
+ },
+ {
+  "key": "v58.legal.accept_intro",
+  "ar": "يرجى قراءة شروط الاستخدام وسياسة الخصوصية والموافقة عليهما. يمكنك فتحهما من الأسفل.",
+  "en": "Please read and accept the Terms of Use and the Privacy Policy. You can open them below."
+ },
+ {
+  "key": "v58.legal.terms",
+  "ar": "شروط الاستخدام",
+  "en": "Terms of Use"
+ },
+ {
+  "key": "v58.legal.privacy",
+  "ar": "سياسة الخصوصية",
+  "en": "Privacy Policy"
+ },
+ {
+  "key": "v58.legal.agree",
+  "ar": "قرأت شروط الاستخدام وسياسة الخصوصية وأوافق عليهما",
+  "en": "I have read and agree to the Terms of Use and the Privacy Policy"
+ },
+ {
+  "key": "v58.legal.age16",
+  "ar": "عمري 16 سنة أو أكثر",
+  "en": "I am 16 years old or older"
+ },
+ {
+  "key": "v58.legal.age21_note",
+  "ar": "المدفوعات وحسابات الأعمال تتطلب 21 سنة فأكثر أو موافقة ولي الأمر.",
+  "en": "Payments and business accounts need 21+ or a guardian's approval."
+ },
+ {
+  "key": "v58.legal.marketing",
+  "ar": "العروض والأخبار (اختياري)",
+  "en": "Offers and news (optional)"
+ },
+ {
+  "key": "v58.legal.marketing_sub",
+  "ar": "اختر كيف نرسل لك العروض. يمكنك تغيير ذلك في أي وقت.",
+  "en": "Choose how we may send you offers. You can change this any time."
+ },
+ {
+  "key": "v58.legal.ch.email",
+  "ar": "البريد الإلكتروني",
+  "en": "E-mail"
+ },
+ {
+  "key": "v58.legal.ch.sms",
+  "ar": "الرسائل النصية",
+  "en": "SMS"
+ },
+ {
+  "key": "v58.legal.ch.whatsapp",
+  "ar": "واتساب",
+  "en": "WhatsApp"
+ },
+ {
+  "key": "v58.legal.continue",
+  "ar": "موافقة ومتابعة",
+  "en": "Agree and continue"
+ },
+ {
+  "key": "v58.legal.decline",
+  "ar": "ليس الآن (تسجيل الخروج)",
+  "en": "Not now (sign out)"
+ },
+ {
+  "key": "v58.legal.account",
+  "ar": "حساب فينكس",
+  "en": "Phoenix account"
+ },
+ {
+  "key": "v58.legal.billing_store",
+  "ar": "الفواتير والمتجر",
+  "en": "Billing & store"
+ },
+ {
+  "key": "v58.legal.documents",
+  "ar": "المستندات القانونية",
+  "en": "Legal documents"
+ },
+ {
+  "key": "v58.legal.doc.privacy",
+  "ar": "سياسة الخصوصية",
+  "en": "Privacy Policy"
+ },
+ {
+  "key": "v58.legal.doc.terms",
+  "ar": "شروط الاستخدام",
+  "en": "Terms of Use"
+ },
+ {
+  "key": "v58.legal.doc.refunds",
+  "ar": "سياسة الاسترداد",
+  "en": "Refund Policy"
+ },
+ {
+  "key": "v58.legal.doc.cookies",
+  "ar": "سياسة ملفات تعريف الارتباط",
+  "en": "Cookie Policy"
+ },
+ {
+  "key": "v58.legal.doc.subprocessors",
+  "ar": "مزوّدو المعالجة",
+  "en": "Sub-processors"
+ },
+ {
+  "key": "v58.legal.doc.accessibility",
+  "ar": "إمكانية الوصول",
+  "en": "Accessibility"
+ },
+ {
+  "key": "v58.legal.doc.delete-account",
+  "ar": "حذف الحساب",
+  "en": "Delete account"
+ },
+ {
+  "key": "v58.legal.licenses",
+  "ar": "التراخيص",
+  "en": "Licenses"
+ },
+ {
+  "key": "v58.legal.my_data",
+  "ar": "بياناتك",
+  "en": "Your data"
+ },
+ {
+  "key": "v58.legal.export",
+  "ar": "تصدير بياناتي",
+  "en": "Export my data"
+ },
+ {
+  "key": "v58.legal.export_ready",
+  "ar": "ملف بياناتك جاهز. الرابط صالح لمدة 24 ساعة.",
+  "en": "Your data file is ready. The link works for 24 hours."
+ },
+ {
+  "key": "v58.store.header",
+  "ar": "متجر فينكس - أفضل 100",
+  "en": "Phoenix Store - Top 100"
+ },
+ {
+  "key": "v58.store.mine",
+  "ar": "عناصري من فينكس",
+  "en": "My Phoenix items"
+ },
+ {
+  "key": "v58.store.open",
+  "ar": "فتح متجر فينكس",
+  "en": "Open Phoenix Store"
+ },
+ {
+  "key": "v58.store.themes",
+  "ar": "الثيمات",
+  "en": "Themes"
+ },
+ {
+  "key": "v58.store.qr",
+  "ar": "تصاميم QR",
+  "en": "QR designs"
+ },
+ {
+  "key": "v58.store.none",
+  "ar": "لا شيء هنا بعد",
+  "en": "Nothing here yet"
+ },
+ {
+  "key": "v58.store.line_theme",
+  "ar": "مظهر جديد بلمسة واحدة",
+  "en": "A new look in one tap"
+ },
+ {
+  "key": "v58.store.line_qr",
+  "ar": "رموز QR يحب الناس مسحها",
+  "en": "QR codes people want to scan"
+ },
+ {
+  "key": "v58.store.line_addon",
+  "ar": "أداة إضافية بلا عمل إضافي",
+  "en": "One more tool, zero extra work"
+ },
+ {
+  "key": "v58.store.free",
+  "ar": "مجاني",
+  "en": "Free"
+ },
+ {
+  "key": "v58.store.get",
+  "ar": "احصل عليه",
+  "en": "Get it"
+ },
+ {
+  "key": "v58.qr.scan_me",
+  "ar": "امسحني",
+  "en": "Scan me"
+ },
+ {
+  "key": "v58.qr.menu",
+  "ar": "امسح لعرض القائمة",
+  "en": "Scan for the menu"
+ },
+ {
+  "key": "v58.qr.pay_here",
+  "ar": "ادفع هنا",
+  "en": "Pay here"
+ },
+ {
+  "key": "v58.qr.whatsapp",
+  "ar": "تواصل عبر واتساب",
+  "en": "Chat on WhatsApp"
+ },
+ {
+  "key": "v58.qr.review",
+  "ar": "قيّمنا",
+  "en": "Rate us"
+ },
+ {
+  "key": "v58.qr.wifi",
+  "ar": "واي فاي مجاني",
+  "en": "Free Wi-Fi"
+ },
+ {
+  "key": "v58.qr.for_rent",
+  "ar": "للإيجار",
+  "en": "For rent"
+ },
+ {
+  "key": "v58.qr.ticket",
+  "ar": "تذكرتك",
+  "en": "Your ticket"
+ },
+ {
+  "key": "v58.perm.loc_title",
+  "ar": "استخدام موقعك؟",
+  "en": "Use your location?"
+ },
+ {
+  "key": "v58.perm.loc_body",
+  "ar": "يستخدم وصلي موقعك لتحديد نقطة الاستلام وعرض السائقين القريبين. يمكنك كتابة العنوان يدوياً إن رفضت.",
+  "en": "Wasaly uses your location to set the pickup point and show nearby drivers. You can still type an address if you say no."
+ },
+ {
+  "key": "v58.perm.driver_title",
+  "ar": "الموقع في الخلفية",
+  "en": "Background location"
+ },
+ {
+  "key": "v58.perm.driver_body",
+  "ar": "أثناء اتصالك (لايف) يجمع وصلي موقعك حتى عندما يكون التطبيق مغلقاً أو في الخلفية، لإرسال الرحلات إليك وإرشاد العميل وحساب الأجرة. يتوقف التتبع فور قطع الاتصال. يُحفظ سجل الرحلات 30 يوماً.",
+  "en": "While you are online (LIVE), Wasaly collects your location, also when the app is closed or in the background, to send you trips, guide the customer and calculate fares. Tracking stops as soon as you go offline. Trip history is kept for 30 days."
+ },
+ {
+  "key": "v58.perm.not_now",
+  "ar": "ليس الآن",
+  "en": "Not now"
+ },
+ {
+  "key": "v58.perm.continue",
+  "ar": "متابعة",
+  "en": "Continue"
+ },
+ {
+  "key": "err.AGE_CONFIRMATION_REQUIRED",
+  "ar": "أكّد أن عمرك 16 سنة أو أكثر.",
+  "en": "Confirm that you are 16 or older."
+ },
+ {
+  "key": "err.UNKNOWN_DOCUMENT",
+  "ar": "مستند قانوني غير معروف.",
+  "en": "Unknown legal document."
+ },
+ {
+  "key": "err.EXPORT_LINK_EXPIRED",
+  "ar": "انتهت صلاحية رابط التصدير. اطلب رابطاً جديداً من التطبيق.",
+  "en": "This export link has expired. Request a new one in the app."
+ },
+ {
+  "key": "err.ITEM_NOT_OWNED",
+  "ar": "هذا العنصر غير مملوك.",
+  "en": "This item is not owned."
+ },
+ {
+  "key": "err.UNSUBSCRIBE_LINK_INVALID",
+  "ar": "رابط إلغاء الاشتراك غير صالح.",
+  "en": "This unsubscribe link is not valid."
+ },
+ {
+  "key": "err.RATE_LIMITED",
+  "ar": "طلبات كثيرة. حاول مرة أخرى لاحقاً.",
+  "en": "Too many requests. Please try again later."
  }
 ]

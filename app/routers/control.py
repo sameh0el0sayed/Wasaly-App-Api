@@ -69,6 +69,8 @@ def m(x) -> float:
 async def vat_rate(db) -> Decimal:
     o = await command.owner_all()
     try:
+        if o.get("tax_vat_enabled", "true") == "false":  # C-20261203-04 C: VAT off until the new CR / VAT registration
+            return Decimal("0")
         return Decimal(o.get("tax_vat_rate") or (await settings_service.get_all(db))["tap_vat_percent"]) / 100
     except Exception:  # noqa: BLE001
         return Decimal("0.10")
@@ -261,9 +263,15 @@ async def _apply_status(db: AsyncSession, a: User, u: User, status: str, reason:
 
 
 @router.post("/tenants/{tid}/status")
-async def tenant_status(tid: int, request: Request, a: User = Depends(actor_dep), db: AsyncSession = Depends(get_db)):
+async def tenant_status(tid: str, request: Request, a: User = Depends(actor_dep), db: AsyncSession = Depends(get_db)):
     b = await body_json(request)
-    return await _apply_status(db, a, await _user(db, tid), str(need(b, "status")), b.get("reason"))
+    if tid.startswith("biz_"):  # Phoenix 360 business tenant (C-20261203-04 H)
+        from .phoenix360 import set_business_status
+        return await set_business_status(db, a, tid, str(need(b, "status")))
+    uid = tid[1:] if tid.startswith("u") else tid
+    if not uid.isdigit():
+        raise HTTPException(404, {"code": "TENANT_NOT_FOUND", "message": "Tenant not found."})
+    return await _apply_status(db, a, await _user(db, int(uid)), str(need(b, "status")), b.get("reason"))
 
 
 @router.post("/tenants/{tid}/extend")
@@ -534,10 +542,14 @@ OWNER_MAP = {
              "apns_team_id": ("setting", "apns_team_id"), "apns_private_key": ("secret", None)},
     "integrations": {"tomtom_api_key": ("secret", None)},
     "vehicles": {"vehicle_classes": ("setting", "vehicle_classes"), "vip_serves_standard": ("setting", "vip_serves_standard")},
-    "tax": {"vat_rate": ("setting", "tap_vat_percent"), "vat_mode": ("owner", None), "vat_number": ("owner", None)},
+    "tax": {"vat_rate": ("setting", "tap_vat_percent"), "vat_mode": ("owner", None), "vat_number": ("owner", None), "vat_enabled": ("owner", None)},
     "company": {"name": ("owner", "company_name"), "cr_number": ("owner", None), "support_phone": ("setting", "support_phone"),
-                "support_email": ("setting", "support_email"), "support_whatsapp": ("setting", "support_whatsapp")},
+                "support_email": ("setting", "support_email"), "support_whatsapp": ("setting", "support_whatsapp"),
+                "seal_signature_png": ("owner", None), "legal_name": ("owner", None)},
 }
+# Sections PCC pushes to every subscriber system (C-20261203-03 B); stored as owner config, secrets encrypted. Any field accepted.
+OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp")
+SECRET_HINTS = ("key", "secret", "password", "token")
 
 
 @router.get("/traffic-usage")
@@ -553,6 +565,16 @@ async def unified_config(request: Request, a: User = Depends(actor_dep), db: Asy
     applied: list[str] = []
     setting_changes: dict = {}
     owner_rows: dict[str, tuple[str, bool]] = {}
+    ignored: list[str] = []
+    for group in OPEN_SECTIONS:
+        sect = b.get(group)
+        if isinstance(sect, dict):
+            for fld, val in sect.items():
+                if val is None or val == "" or (isinstance(val, str) and val.startswith("••••")):
+                    continue
+                v = json.dumps(val) if isinstance(val, (dict, list)) else (str(val).lower() if isinstance(val, bool) else str(val))
+                owner_rows[f"{group}_{fld}"] = (v, any(h in fld.lower() for h in SECRET_HINTS) and not fld.lower().endswith("_id"))
+                applied.append(f"{group}.{fld}")
     for group, fields in OWNER_MAP.items():
         sect = b.get(group)
         if sect is None:
@@ -560,8 +582,9 @@ async def unified_config(request: Request, a: User = Depends(actor_dep), db: Asy
         if not isinstance(sect, dict):
             raise HTTPException(422, {"code": "OBJECT_EXPECTED", "group": group})
         for fld, val in sect.items():
-            if fld not in fields:
-                raise HTTPException(422, {"code": "UNKNOWN_FIELD", "field": f"{group}.{fld}"})
+            if fld not in fields:  # newer PCC fields: ignored (reported) instead of failing the whole push
+                ignored.append(f"{group}.{fld}")
+                continue
             if val is None or val == "":
                 continue  # empty string = keep current
             kind, key = fields[fld]
@@ -585,7 +608,7 @@ async def unified_config(request: Request, a: User = Depends(actor_dep), db: Asy
     pcc_audit(db, a, "UNIFIED_CONFIG", "settings", "unified", details={"applied": applied})  # field names only, never values
     await db.commit()
     command.invalidate()
-    return {"applied": applied}
+    return {"applied": applied, "ignored": ignored}
 
 
 @router.post("/maintenance")

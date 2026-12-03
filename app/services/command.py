@@ -154,7 +154,7 @@ def emit_error(etype: str, path: str, tb: str) -> None:
     if now - _last_error_emit.get(etype, 0) < 60:
         return
     _last_error_emit[etype] = now
-    emit("critical", "error.unhandled", f"خطأ غير متوقع: {etype}", f"{path}\n{tb[-800:]}", {"path": path, "type": etype})
+    emit("critical", "error.unhandled", f"Unhandled error: {etype}", f"{path}\n{tb[-800:]}", {"path": path, "type": etype})
 
 
 async def send_test() -> dict:

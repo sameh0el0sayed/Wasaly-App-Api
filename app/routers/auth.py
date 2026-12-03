@@ -157,6 +157,16 @@ async def _process_whatsapp_message(db: AsyncSession, message: dict) -> None:
     message_id = message.get("id")
     sender_raw = str(message.get("from") or "")
     text = str((message.get("text") or {}).get("body") or "").translate(_OTP_DIGITS).strip()
+    if sender_raw and text.upper() in ("STOP", "UNSUBSCRIBE", "إيقاف", "الغاء", "إلغاء"):  # C-20261202-01: WhatsApp STOP = marketing opt-out
+        try:
+            u = (await db.execute(select(User).where(User.phone == normalize_phone(sender_raw if sender_raw.startswith("+") else f"+{sender_raw}")))).scalar_one_or_none()
+        except ValueError:
+            u = None
+        if u:
+            from .phoenix360 import opt_out
+            await opt_out(db, u.id, "whatsapp", "whatsapp_stop")
+            await db.commit()
+        return
     matched = re.fullmatch(r"VERIFY\s+(\d{6})", text, flags=re.IGNORECASE)
     if not message_id or not sender_raw or not matched:
         return

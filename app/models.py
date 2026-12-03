@@ -75,6 +75,10 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     token_version: Mapped[int] = mapped_column(Integer, default=0)
     phoenix_sub: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)  # Phoenix ID subject (SSO link)
+    age_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # 16+ confirmed at signup (C-20261202-01)
+    adult_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # 21+ for payments / business accounts
+    theme_key: Mapped[str | None] = mapped_column(String(120), nullable=True)  # chosen owned Phoenix Store theme
+    qr_key: Mapped[str | None] = mapped_column(String(120), nullable=True)  # chosen owned Phoenix Store QR template
     kyc_level: Mapped[str] = mapped_column(String(20), default="none", server_default="none")  # Phoenix ID: none|basic|verified|verified_plus
     kyc_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     org_kyc_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -998,6 +1002,10 @@ class Merchant(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    pid_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)  # Phoenix 360 owner account (login via Phoenix ID only)
+    account_type: Mapped[str | None] = mapped_column(String(12), nullable=True)  # company | individual
+    onboarding: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # values/billing/features from PCC (read-only data)
+    trial_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class MerchantKey(Base):
@@ -1170,6 +1178,8 @@ class MerchantLead(Base):
     user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    marketing_opt_in: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class OpsFinding(Base):
@@ -1243,3 +1253,52 @@ class StressTestRun(Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     abort_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class LegalAcceptance(Base):
+    """Who accepted which legal document version (C-20261202-01). Texts live in PCC; only versions are stored here."""
+    __tablename__ = "legal_acceptances"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    document: Mapped[str] = mapped_column(String(30))
+    version: Mapped[str] = mapped_column(String(20))
+    accepted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class Consent(Base):
+    """Marketing opt-in per channel (email / sms / whatsapp). Never pre-checked; STOP / unsubscribe sets granted=False."""
+    __tablename__ = "consents"
+    __table_args__ = (UniqueConstraint("user_id", "channel", name="uq_consent_user_channel"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(12))
+    granted: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class DataExport(Base):
+    """One-time, expiring 'export my data' link (only the token hash is stored)."""
+    __tablename__ = "data_exports"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    downloaded_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class TenantEntitlement(Base):
+    """Phoenix Store items unlocked by PCC for a tenant (tenant_ref: 'biz_<merchant id>' or 'u<user id>')."""
+    __tablename__ = "tenant_entitlements"
+    __table_args__ = (UniqueConstraint("tenant_ref", "item_key", name="uq_tenant_item"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tenant_ref: Mapped[str] = mapped_column(String(64), index=True)
+    item_key: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(12))  # addon | theme | qr | feature
+    spec: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    source: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    invoice: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

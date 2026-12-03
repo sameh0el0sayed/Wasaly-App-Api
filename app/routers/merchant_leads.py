@@ -27,6 +27,8 @@ class LeadIn(BaseModel):
     phone: str = Field(min_length=6, max_length=30)
     area: str | None = Field(default=None, max_length=100)
     message: str | None = Field(default=None, max_length=2000)
+    terms_accepted: bool = False  # unchecked by default on the landing form (C-20261202-01)
+    marketing_opt_in: bool = False
 
 
 def _digits(p: str) -> str:
@@ -50,7 +52,8 @@ async def create_lead(body: LeadIn, request: Request, db: AsyncSession = Depends
     if (await db.execute(select(func.count()).select_from(MerchantLead).where(MerchantLead.phone_norm == pn, MerchantLead.created_at >= since))).scalar_one() >= 3:
         raise HTTPException(429, {"code": "LEAD_RATE_LIMITED", "message": "Too many requests. Please try again later."}, headers={"Retry-After": "86400"})
     x = MerchantLead(name=body.name.strip(), business=body.business.strip(), phone=body.phone.strip(), phone_norm=pn, area=(body.area or "").strip() or None,
-                     message=(body.message or "").strip() or None, ip=ip, user_agent=(request.headers.get("user-agent") or "")[:300])
+                     message=(body.message or "").strip() or None, terms_accepted_at=utcnow() if body.terms_accepted else None,
+                     marketing_opt_in=body.marketing_opt_in, ip=ip, user_agent=(request.headers.get("user-agent") or "")[:300])
     db.add(x)
     await db.flush()
     await notify_admins(db, "MERCHANT_LEAD", "New merchant request", f"{x.business} ({x.area or 'no area'}) asked to join Wasaly.", data={"lead_id": x.id})
