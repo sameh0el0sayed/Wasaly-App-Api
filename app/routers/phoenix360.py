@@ -262,35 +262,63 @@ async def store_selection(body: SelectionIn, user: User = Depends(current_user),
 
 
 # ---------------------------------------------------------------- PCC: onboarding (C-20261203-02 B, -06 3e) ----------
-SCHEMA = {
-    "system": "wasaly",
-    "account_types": ["company", "individual"],
-    "fields": {
-        "company": [{"key": "business_name", "required": True}, {"key": "cr_number", "required": False}, {"key": "phone", "required": True},
-                    {"key": "email", "required": False}, {"key": "area", "required": False}, {"key": "kind", "required": False,
-                                                                                                   "options": ["MERCHANT", "AGGREGATOR", "SHIPPING"]}],
-        "individual": [{"key": "full_name", "required": True}, {"key": "phone", "required": True}, {"key": "email", "required": False}],
-    },
-    "billing": {"central": True, "note": "Phoenix 360: subscription, contract, invoices and payment are handled by PCC and id.phoenixsystems.online."},
-    "login": "Phoenix ID only (pid_user_id); no local password.",
-}
+COUNTRIES = {"BH": "BHD", "SA": "SAR", "AE": "AED", "KW": "KWD", "QA": "QAR", "OM": "OMR", "EG": "EGP"}
+ID_CARD = {"BH": "CPR", "SA": "National ID / Iqama", "AE": "Emirates ID", "KW": "Civil ID", "QA": "QID", "OM": "Resident card", "EG": "National ID"}
+# Full list, no "other" (C-20261203-11). family drives the Wasaly merchant kind and screens.
+BUSINESS_TYPES = [(v, lbl, fam) for fam, items in {
+    "food": [("restaurant", "Restaurant"), ("cafe", "Cafe"), ("cloud_kitchen", "Cloud kitchen"), ("bakery", "Bakery"), ("sweets", "Sweets"),
+             ("juice_bar", "Juice bar"), ("catering", "Catering")],
+    "grocery": [("grocery", "Grocery"), ("supermarket", "Supermarket"), ("butcher", "Butcher"), ("fish_market", "Fish market"),
+                ("vegetables", "Fruits and vegetables"), ("water_gas", "Water and gas delivery")],
+    "retail": [("retail", "Retail shop"), ("electronics", "Electronics"), ("mobile_shop", "Mobile shop"), ("flowers", "Flowers"),
+               ("perfumes", "Perfumes"), ("abayas", "Abayas"), ("fashion", "Fashion"), ("gifts", "Gifts"), ("books_stationery", "Books and stationery"),
+               ("pet_shop", "Pet shop"), ("furniture", "Furniture"), ("hardware", "Hardware")],
+    "health": [("pharmacy", "Pharmacy"), ("clinic", "Clinic"), ("dental", "Dental clinic"), ("optics", "Optics"), ("laboratory", "Laboratory")],
+    "beauty": [("salon", "Salon"), ("barber", "Barber"), ("spa", "Spa")],
+    "services": [("laundry", "Laundry"), ("tailoring", "Tailoring"), ("car_wash", "Car wash"), ("workshop", "Workshop"), ("printing", "Printing")],
+    "ecommerce": [("online_store", "Online store")],
+    "logistics": [("courier", "Courier"), ("shipping", "Shipping company"), ("aggregator", "Delivery aggregator")],
+    "corporate": [("company_staff_trips", "Company (staff trips)")],
+}.items() for v, lbl in items]
+BT = {v: fam for v, _, fam in BUSINESS_TYPES}
+
+
+def _schema(country: str) -> dict:
+    c = country.upper() if country and country.upper() in COUNTRIES else "BH"
+    bt = {"key": "business_type", "required": True, "options": [{"value": v, "label": lbl, "family": fam} for v, lbl, fam in BUSINESS_TYPES]}
+    return {
+        "system": "wasaly", "country": c, "currency": COUNTRIES[c], "countries": [{"code": k, "currency": v} for k, v in COUNTRIES.items()],
+        "account_types": ["company", "individual"],
+        "fields": {
+            "company": [{"key": "business_name", "required": True, "source": "cr"}, {"key": "business_name_ar", "required": False, "source": "cr"},
+                        {"key": "cr_number", "required": False, "source": "cr"}, bt, {"key": "phone", "required": True},
+                        {"key": "email", "required": False}, {"key": "area", "required": False}],
+            "individual": [{"key": "full_name", "required": True}, bt, {"key": "phone", "required": True}, {"key": "email", "required": False}],
+        },
+        "id_card": ID_CARD[c],
+        "billing": {"central": True, "note": "Phoenix 360: plans, contract, payment requests and receipts are handled by PCC and id.phoenixsystems.online."},
+        "login": "Phoenix ID only (pid_user_id); no local password.",
+    }
+
+
 FEATURES = [
-    {"key": "delivery_api", "name": "Delivery API (orders, quotes, webhooks)"},
-    {"key": "partner_portal", "name": "Partner portal (team, deliveries, statements)"},
-    {"key": "live_tracking", "name": "Live tracking links for customers"},
-    {"key": "bulk_orders", "name": "Bulk and scheduled orders"},
-    {"key": "corporate_rides", "name": "Corporate rides for staff"},
+    {"key": "delivery_api", "name": "Delivery API (orders, quotes, webhooks)", "name_en": "Delivery API (orders, quotes, webhooks)"},
+    {"key": "partner_portal", "name": "Partner portal (team, deliveries, statements)", "name_en": "Partner portal (team, deliveries, statements)"},
+    {"key": "live_tracking", "name": "Live tracking links for customers", "name_en": "Live tracking links for customers"},
+    {"key": "bulk_orders", "name": "Bulk and scheduled orders", "name_en": "Bulk and scheduled orders"},
+    {"key": "corporate_rides", "name": "Corporate rides for staff", "name_en": "Corporate rides for staff"},
 ]
 
 
 @control_router.get("/onboarding/schema")
-async def onboarding_schema():
-    return SCHEMA
+async def onboarding_schema(country: str = "BH"):
+    return _schema(country)
 
 
 @control_router.get("/onboarding/features")
-async def onboarding_features(business_type: str | None = None):
-    return {"business_type": business_type, "items": FEATURES}
+async def onboarding_features(business_type: str | None = None, country: str = "BH"):
+    items = FEATURES if BT.get(business_type or "") != "corporate" else [f for f in FEATURES if f["key"] == "corporate_rides"]
+    return {"business_type": business_type, "country": country.upper(), "items": items}
 
 
 async def _merchant(db, tid: str) -> Merchant:
@@ -302,7 +330,8 @@ async def _merchant(db, tid: str) -> Merchant:
 
 def _tenant(m: Merchant) -> dict:
     return {"tenant_id": P.merchant_ref(m.id), "name": m.name, "phone": m.phone, "account_type": m.account_type, "pid_user_id": m.pid_user_id,
-            "status": "active" if m.is_active else "suspended", "trial_ends_at": m.trial_ends_at.isoformat() if m.trial_ends_at else None,
+            "status": "active" if m.is_active else "suspended", "country": (m.onboarding or {}).get("country", "BH"),
+            "currency": (m.onboarding or {}).get("currency", "BHD"), "business_type": (m.onboarding or {}).get("business_type"), "trial_ends_at": m.trial_ends_at.isoformat() if m.trial_ends_at else None,
             "pid_roles": ["business_owner"], "created_at": m.created_at.isoformat() if m.created_at else None}
 
 
@@ -315,11 +344,21 @@ async def onboarding_tenant(request: Request, a: User = Depends(actor_dep), db: 
     pid = str(b.get("pid_user_id") or "").strip()
     if not pid:
         err(422, "FIELD_REQUIRED", "pid_user_id is required.", field="pid_user_id")
-    vals = b.get("values") if isinstance(b.get("values"), dict) else {}
+    vals = dict(b.get("values")) if isinstance(b.get("values"), dict) else {}
+    for k, v in b.items():  # flat body (C-20261203-13 shape): top-level keys fill the values, unknown keys ignored
+        if k not in ("values", "billing", "features", "feature_prices", "phoenix_plan", "login_identifier", "pid_user_id") and not isinstance(v, (dict, list)):
+            vals.setdefault(k, v)
     login = b.get("login_identifier") if isinstance(b.get("login_identifier"), dict) else {}
-    name = str(vals.get("business_name") or vals.get("name") or vals.get("full_name") or "").strip()
+    name = str(vals.get("business_name") or vals.get("name") or vals.get("full_name") or vals.get("owner_name") or "").strip()
     if len(name) < 2:
         err(422, "FIELD_REQUIRED", "values.business_name (or full_name) is required.", field="values.business_name")
+    btype = str(vals.get("business_type") or "").strip().lower()
+    if btype not in BT:
+        err(422, "BUSINESS_TYPE_REQUIRED", "Choose a supported business type.", field="business_type")
+    country = str(b.get("country") or vals.get("country") or "BH").upper()
+    if country not in COUNTRIES:
+        err(422, "COUNTRY_NOT_SUPPORTED", "This country is not supported.", field="country")
+    currency = str(b.get("currency") or vals.get("currency") or COUNTRIES[country]).upper()
     existing = (await db.execute(select(Merchant).where(Merchant.pid_user_id == pid))).scalars().first()
     if existing:
         return {**_tenant(existing), "existed": True}
@@ -329,16 +368,18 @@ async def onboarding_tenant(request: Request, a: User = Depends(actor_dep), db: 
     db.add(hidden)
     await db.flush()
     o = await command.owner_all()
-    try:
-        free_days = int(o.get("launch_free_days") or 180)
+    try:  # C-20261203-08: no free period by default; services start only after payment (PCC sends status active)
+        free_days = int(o.get("launch_free_days") or 0)
     except ValueError:
-        free_days = 180
-    mkind = vals.get("kind") if vals.get("kind") in ("MERCHANT", "AGGREGATOR", "SHIPPING") else "MERCHANT"
-    m = Merchant(id=mid, name=name[:120], phone=(str(vals.get("phone") or login.get("phone") or "")[:32] or None), user_id=hidden.id,
+        free_days = 0
+    mkind = {"shipping": "SHIPPING", "aggregator": "AGGREGATOR"}.get(btype, "MERCHANT")
+    m = Merchant(id=mid, name=name[:120], phone=(str(vals.get("phone") or vals.get("owner_phone") or login.get("phone") or "")[:32] or None), user_id=hidden.id,
                  api_key_hash=M.hash_key("wk_live_" + secrets.token_urlsafe(32)), signing_secret_encrypted=encrypt(secrets.token_urlsafe(32)),
-                 created_by=a.id, kind=mkind, pid_user_id=pid, account_type=kind, trial_ends_at=utcnow() + timedelta(days=free_days),
+                 created_by=a.id, kind=mkind, pid_user_id=pid, account_type=kind, is_active=False,
+                 trial_ends_at=utcnow() + timedelta(days=free_days) if free_days > 0 else None,
                  onboarding={"values": vals, "billing": b.get("billing"), "features": b.get("features"), "login_identifier": login,
-                             "business_type": b.get("business_type")})
+                             "business_type": btype, "family": BT[btype], "country": country, "currency": currency,
+                             "phoenix_plan": b.get("phoenix_plan"), "feature_prices": b.get("feature_prices")})
     db.add(m)
     await db.flush()
     owner = (await db.execute(select(User).where(User.phoenix_sub == pid))).scalar_one_or_none()

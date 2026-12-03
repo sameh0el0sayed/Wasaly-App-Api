@@ -265,3 +265,5 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | ITEM_NOT_OWNED | routers/phoenix360.py |
 | TENANT_NOT_FOUND | routers/phoenix360.py, routers/control.py |
 | FIELD_REQUIRED | routers/phoenix360.py |
+| BUSINESS_TYPE_REQUIRED | routers/phoenix360.py |
+| COUNTRY_NOT_SUPPORTED | routers/phoenix360.py |
