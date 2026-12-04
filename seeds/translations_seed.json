@@ -13143,5 +13143,80 @@
   "key": "err.RATE_LIMITED",
   "ar": "طلبات كثيرة. حاول مرة أخرى لاحقاً.",
   "en": "Too many requests. Please try again later."
+ },
+ {
+  "key": "v59.premium.title",
+  "ar": "السائق المميز",
+  "en": "Premium driver"
+ },
+ {
+  "key": "v59.premium.active_until",
+  "ar": "مميز حتى {0}",
+  "en": "Premium until {0}"
+ },
+ {
+  "key": "v59.premium.normal",
+  "ar": "كن مميزاً وتميّز أمام العملاء",
+  "en": "Go premium and stand out to customers"
+ },
+ {
+  "key": "v59.premium.months",
+  "ar": "{0} شهر",
+  "en": "{0} month(s)"
+ },
+ {
+  "key": "v59.premium.pay",
+  "ar": "ادفع عبر Phoenix Pay",
+  "en": "Pay with Phoenix Pay"
+ },
+ {
+  "key": "v59.premium.open_link",
+  "ar": "متابعة الدفع",
+  "en": "Continue payment"
+ },
+ {
+  "key": "v59.premium.receipts",
+  "ar": "الإيصالات",
+  "en": "Receipts"
+ },
+ {
+  "key": "v59.premium.vat_off",
+  "ar": "لا تُحتسب ضريبة القيمة المضافة حالياً",
+  "en": "VAT is not charged at the moment"
+ },
+ {
+  "key": "v59.pay.phoenix_pay",
+  "ar": "Phoenix Pay",
+  "en": "Phoenix Pay"
+ },
+ {
+  "key": "v59.pay.support",
+  "ar": "ادعم فينكس",
+  "en": "Support Phoenix"
+ },
+ {
+  "key": "v59.pay.support_sub",
+  "ar": "تبرّع بأي مبلغ واحصل على إيصال",
+  "en": "Donate any amount and get a receipt"
+ },
+ {
+  "key": "err.PLAN_INVALID",
+  "ar": "باقة غير معروفة.",
+  "en": "Unknown premium plan."
+ },
+ {
+  "key": "err.PAYMENT_LINK_FAILED",
+  "ar": "تعذّر إنشاء رابط الدفع. حاول لاحقاً.",
+  "en": "The payment link could not be created. Try again later."
+ },
+ {
+  "key": "err.DRIVER_ONLY",
+  "ar": "هذه الميزة للسائقين فقط.",
+  "en": "Only drivers can use this."
+ },
+ {
+  "key": "err.AMOUNT_MISMATCH",
+  "ar": "المبلغ المدفوع غير مطابق.",
+  "en": "The paid amount does not match."
  }
 ]

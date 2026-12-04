@@ -267,3 +267,9 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | FIELD_REQUIRED | routers/phoenix360.py |
 | BUSINESS_TYPE_REQUIRED | routers/phoenix360.py |
 | COUNTRY_NOT_SUPPORTED | routers/phoenix360.py |
+| PLAN_INVALID | routers/premium.py |
+| PAYMENT_LINK_FAILED | routers/premium.py |
+| PAYMENT_NOT_FOUND | routers/premium.py |
+| AMOUNT_MISMATCH | routers/premium.py |
+| DRIVER_NOT_FOUND | routers/premium.py |
+| DRIVER_ONLY | routers/premium.py |

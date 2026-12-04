@@ -126,6 +126,9 @@ class DriverProfile(Base):
     smoking_allowed: Mapped[bool] = mapped_column(Boolean, default=False)  # driver's car allows smoking
     daily_goal: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=0, server_default="0")  # earnings goal per day (0 = none)
     debt_balance: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=0)  # owed to the company; deducted from payouts before any transfer
+    tier_pending: Mapped[str | None] = mapped_column(String(30), nullable=True)  # premium_pending_payment while a premium link is open
+    premium_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # premium driver while in the future
+    premium_notified_days: Mapped[int | None] = mapped_column(Integer, nullable=True)  # last expiry reminder sent (7/3/1)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     license_number_encrypted: Mapped[str] = mapped_column(Text)
@@ -1301,4 +1304,27 @@ class TenantEntitlement(Base):
     spec: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     source: Mapped[str | None] = mapped_column(String(30), nullable=True)
     invoice: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class DriverPremiumPayment(Base):
+    """Premium driver plan charge; paid on a PCC payment link (Phoenix Pay), confirmed by PCC."""
+    __tablename__ = "driver_premium_payments"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    plan_key: Mapped[str] = mapped_column(String(20))
+    months: Mapped[int] = mapped_column(Integer)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    vat: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    total: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    currency: Mapped[str] = mapped_column(String(3), default="BHD")
+    link_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    payment_link: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), index=True)  # requested | paid | expired | failed | refunded
+    channel: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    method: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
