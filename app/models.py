@@ -1375,3 +1375,16 @@ class VipReport(Base):
     customer_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tags: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
+class SanadLink(Base):
+    """A driver or customer collected by Sanad (WhatsApp / web) and imported into Wasaly (owner 2026-12-05)."""
+    __tablename__ = "sanad_links"
+    __table_args__ = (UniqueConstraint("kind", "external_id", name="uq_sanad_kind_ext"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))  # driver | customer
+    external_id: Mapped[str] = mapped_column(String(80))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    data: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # areas, working hours, verification flags, text places
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

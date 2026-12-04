@@ -279,3 +279,8 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | VIP_PHOTOS_REQUIRED | routers/vip.py |
 | VIP_VEHICLE_REQUIRED | routers/premium.py |
 | VIP_NOT_SUSPENDED | routers/vip.py |
+| PHONE_ROLE_CONFLICT | routers/sanad_import.py |
+| EXTERNAL_ID_CONFLICT | routers/sanad_import.py |
+| PLATE_IN_USE | routers/sanad_import.py |
+| ACCOUNT_BANNED | routers/sanad_import.py |
+| BULK_TOO_LARGE | routers/sanad_import.py |
