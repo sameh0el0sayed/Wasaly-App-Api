@@ -129,6 +129,10 @@ class DriverProfile(Base):
     tier_pending: Mapped[str | None] = mapped_column(String(30), nullable=True)  # premium_pending_payment while a premium link is open
     premium_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # premium driver while in the future
     premium_notified_days: Mapped[int | None] = mapped_column(Integer, nullable=True)  # last expiry reminder sent (7/3/1)
+    vip_status: Mapped[str | None] = mapped_column(String(12), nullable=True)  # PENDING | REVIEW | APPROVED | REJECTED | SUSPENDED
+    vip_reason: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    vip_luxury: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # luxury car (current-year luxury earns the new-model fee)
+    vip_blocked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # too many rejected / fraud applications
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     license_number_encrypted: Mapped[str] = mapped_column(Text)
@@ -301,6 +305,8 @@ class Order(Base):
     contact_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     passenger_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vehicle_class: Mapped[str] = mapped_column(String(20), default="STANDARD", server_default="STANDARD")
+    vip_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # Wasaly VIP: added to the customer total (+ new-model fee)
+    vip_driver_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # part of vip_fee paid to the driver
     luggage_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     cargo_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     cargo_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -1328,3 +1334,44 @@ class DriverPremiumPayment(Base):
     receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class VipApplication(Base):
+    """Driver request to drive Wasaly VIP: photos checked by AI + fraud checks; admin decides the unclear ones."""
+    __tablename__ = "vip_applications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=True)
+    declared: Mapped[dict] = mapped_column(JSON, default=dict)  # make, model, year, color, plate_number at the time of the request
+    photos: Mapped[dict] = mapped_column(JSON, default=dict)  # kind -> file_key
+    captured_in_app: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(12), index=True)  # PENDING | APPROVED | REJECTED | REVIEW
+    reason_codes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    fraud: Mapped[bool] = mapped_column(Boolean, default=False)
+    ai_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    is_luxury: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
+class VipPhotoHash(Base):
+    __tablename__ = "vip_photo_hashes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("vip_applications.id", ondelete="CASCADE"), index=True)
+    driver_id: Mapped[int] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    dhash: Mapped[str] = mapped_column(String(16), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class VipReport(Base):
+    """Customer report after a VIP trip: car not clean / no scent / no water."""
+    __tablename__ = "vip_reports"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), unique=True)
+    customer_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)

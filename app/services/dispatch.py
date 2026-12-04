@@ -87,6 +87,10 @@ async def eligible_drivers(db: AsyncSession, order: Order) -> list[User]:
             continue
         if order.service_type == "PERSON" and not vehicle_classes.serves(cfg, v.vehicle_class, order.vehicle_class):
             continue
+        if (order.vehicle_class or "").upper() == "VIP":  # approved VIP car AND active premium subscription
+            from .vip import eligible as vip_eligible
+            if not vip_eligible(prof):
+                continue
         if order.pref_large_car and (v.vehicle_type or "").upper() not in large_types:
             continue
         if order.service_type == "PERSON" and order.passenger_count and order.passenger_count > (v.seats or v.passenger_capacity):

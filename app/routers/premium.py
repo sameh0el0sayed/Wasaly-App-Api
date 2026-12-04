@@ -70,6 +70,8 @@ def _out(x: DriverPremiumPayment, reused: bool = False) -> dict:
 
 
 async def request_premium(db, u: User, p: DriverProfile, plan_key: str, channel: str) -> dict:
+    if p.vip_status not in ("APPROVED", "SUSPENDED"):  # Wasaly VIP: only drivers whose car passed the VIP check
+        err(409, "VIP_VEHICLE_REQUIRED", "Your car must be approved for Wasaly VIP first.", vip_status=p.vip_status or "NONE")
     if plan_key not in PLANS:
         err(422, "PLAN_INVALID", "Unknown premium plan.", plans=list(PLANS))
     months, price = PLANS[plan_key]

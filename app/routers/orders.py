@@ -214,8 +214,10 @@ async def estimate(body: EstimateIn, user: User = Depends(customer_user), db: As
             f = vehicle_classes.factor(c)
             ec = e if f == 1 else _est(p._replace(unit_price=(p.unit_price * f).quantize(Decimal("0.001")), min_price=(p.min_price * f).quantize(Decimal("0.001"))), **disc)
             fee_c = (ec["price"] * Decimal(s["scheduled_fee_percent"]) / 100).quantize(Decimal(1).scaleb(-d)) if body.scheduled_at else Decimal(0)
+            vip_fee = Decimal(s["vip_fee"]) if c["code"] == "VIP" else Decimal(0)  # Wasaly VIP: fixed fee on top (+ new-model fee for a current-year luxury car)
             classes.append({"code": c["code"], "name_ar": c.get("name_ar"), "name_en": c.get("name_en"), "seats": c.get("seats"), "icon": c.get("icon"),
-                            "estimated_total": f"{ec['customer_total'] + fee_c:.{d}f}", "currency": p.currency, "eta_min": etas.get(c["code"])})
+                            "estimated_total": f"{ec['customer_total'] + fee_c + vip_fee:.{d}f}", "currency": p.currency, "eta_min": etas.get(c["code"]),
+                            **({"vip_fee": f"{vip_fee:.{d}f}", "vip_new_model_fee": f"{Decimal(s['vip_new_model_fee']):.{d}f}"} if c["code"] == "VIP" else {})})
     return {"vehicle_classes": classes, "scheduled_fee": f"{sched_fee:.{d}f}", "is_estimate": True, "currency": p.currency, "currency_decimals": d, "distance_km": km, "duration_min": minutes,
             "estimated_trip_price": f"{e['price']:.{d}f}", "night_applied": e["night_applied"],
             "night_surcharge": f"{e['night_surcharge']:.{d}f}", "extras_fee": f"{extras:.{d}f}", "extras": breakdown,
@@ -272,6 +274,8 @@ async def create_order(body: OrderCreateIn, user: User = Depends(customer_user),
     data = body.model_dump(exclude={"accept_capacity_terms", "service_area_id", "promo_code", "scheduled_at"})
     data["choose_driver"] = bool(body.choose_driver and s_cfg["driver_choice_enabled"] == "true")
     data["vehicle_class"] = vclass["code"]
+    if vclass["code"] == "VIP":  # snapshot of the Wasaly VIP fee and the driver's part of it
+        data["vip_fee"], data["vip_driver_share"] = Decimal(s_cfg["vip_fee"]), Decimal(s_cfg["vip_driver_share"])
     if vehicle_classes.factor(vclass) != 1:  # the order snapshots the class price, so the final fare uses the same factor
         f = vehicle_classes.factor(vclass)
         p = p._replace(unit_price=(p.unit_price * f).quantize(Decimal("0.001")), min_price=(p.min_price * f).quantize(Decimal("0.001")))

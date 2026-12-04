@@ -114,9 +114,18 @@ DEFAULTS = {
     "scheduled_min_minutes_ahead": "30",
     "scheduled_max_days_ahead": "7",
     "scheduled_dispatch_minutes_before": "20",
-    "vehicle_classes": '[{"code": "STANDARD", "name_ar": "عادية", "name_en": "Standard", "seats": 4, "price_factor": 1.0, "enabled": true, "icon": "car"}, {"code": "FAMILY", "name_ar": "عائلية", "name_en": "Family", "seats": 6, "price_factor": 1.5, "enabled": false, "icon": "family"}, {"code": "VIP", "name_ar": "VIP", "name_en": "VIP", "seats": 4, "price_factor": 2.5, "enabled": false, "icon": "vip"}]',  # admin/PCC editable
+    "vehicle_classes": '[{"code": "STANDARD", "name_ar": "عادية", "name_en": "Standard", "seats": 4, "price_factor": 1.0, "enabled": true, "icon": "car"}, {"code": "FAMILY", "name_ar": "عائلية", "name_en": "Family", "seats": 6, "price_factor": 1.5, "enabled": false, "icon": "family"}, {"code": "VIP", "name_ar": "Wasaly VIP", "name_en": "Wasaly VIP", "seats": 4, "price_factor": 1.0, "enabled": false, "icon": "vip"}]',  # admin/PCC editable
     "company_default_monthly_limit": "200.000",  # credit ceiling given to a company that signs up through Phoenix ID (0 = none, empty = unlimited)
     "vip_serves_standard": "false",  # a VIP car may also take STANDARD orders
+    # Wasaly VIP (owner 2026-12-04): trip price + vip_fee; vip_driver_share of it goes to the driver; a current-year luxury car adds
+    # vip_new_model_fee (all to the driver). Cars: model year >= vip_min_year and a mid-size or larger model.
+    "vip_fee": "5.000",
+    "vip_driver_share": "2.000",
+    "vip_new_model_fee": "1.000",
+    "vip_min_year": "2020",
+    "vip_reports_limit": "3",  # reports within vip_reports_days suspend VIP until an admin reinstates it
+    "vip_reports_days": "30",
+    "vip_rejections_limit": "3",  # rejected applications within 30 days block new ones for 30 days
     "merchant_pickup_lead_min": "8",  # early dispatch: the driver is requested this many minutes before the food is ready
     "stops_enabled": "true",
     "max_extra_stops": "3",

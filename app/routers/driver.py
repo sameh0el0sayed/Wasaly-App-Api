@@ -362,6 +362,8 @@ async def arrived_at_destination(order_id: int, body: ArrivedIn = ArrivedIn(), u
                          else promo_discount(base + surcharge + increase, o.promo_percent, o.currency_decimals))  # platform pays it; driver untouched
     o.commission, o.customer_total = apply_discount(o.commission, o.customer_total, o.discount_amount)
     o.outside_driver_cut = cut if o.is_outside_bahrain else None
+    from ..services.vip import apply_trip_fee
+    await apply_trip_fee(db, o)  # Wasaly VIP fee (+ new-model fee): customer pays it, driver gets his share
     pay = await create_payment(db, kind="ORDER", order_id=o.id, customer_id=o.customer_id, driver_id=o.driver_id,
                                amount=o.customer_total, driver_amount=o.driver_earning, company_amount=o.commission,
                                currency=o.currency, decimals=o.currency_decimals)

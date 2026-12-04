@@ -64,6 +64,9 @@ async def _submit(db: AsyncSession, o: Order, rater: User, ratee_id: int, body: 
         await db.rollback()
         raise HTTPException(409, {"code": "ALREADY_RATED"})
     ratee = await db.get(User, ratee_id)
+    if rater.id == o.customer_id:  # Wasaly VIP checklist (clean / scent / water)
+        from ..services.vip import report as vip_report
+        await vip_report(db, o, rater.id, list(body.tags))
     await _maybe_auto_suspend(db, ratee, s)
     await db.commit()
     return rating_out(r)

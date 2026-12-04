@@ -21,8 +21,13 @@ def all_classes(s: dict) -> list[dict]:
     return [c for c in items if isinstance(c, dict) and c.get("code")]
 
 
+def _vip(c: dict) -> dict:
+    """Wasaly VIP (owner 2026-12-04): normal trip price + a fixed VIP fee (not a price factor)."""
+    return {**c, "name_en": "Wasaly VIP", "name_ar": "Wasaly VIP", "price_factor": 1.0} if c.get("code") == "VIP" else c
+
+
 def enabled(s: dict) -> list[dict]:
-    return [c for c in all_classes(s) if c.get("enabled", True)]
+    return [_vip(c) for c in all_classes(s) if c.get("enabled", True)]
 
 
 def resolve(s: dict, code: str | None) -> dict:
@@ -36,6 +41,8 @@ def resolve(s: dict, code: str | None) -> dict:
 
 
 def factor(c: dict) -> Decimal:
+    if c.get("code") == "VIP":
+        return Decimal(1)
     return Decimal(str(c.get("price_factor", 1))).quantize(Decimal("0.0001"))
 
 

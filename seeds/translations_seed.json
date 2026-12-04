@@ -13243,5 +13243,295 @@
   "key": "err.PAYMENTS_FROZEN",
   "ar": "المدفوعات متوقفة مؤقتاً. حاول لاحقاً.",
   "en": "Payments are paused. Try again later."
+ },
+ {
+  "key": "v61.vip.rules",
+  "ar": "موديل {0} فأحدث، فئة متوسطة فأعلى، نظيفة ومعطّرة وبها ماء للعميل. يدفع العميل الرحلة + {1} دينار، لك منها {2} دينار في كل رحلة، و{3} دينار إضافي إن كانت سيارتك فخمة من موديل السنة الحالية.",
+  "en": "Car model {0} or newer, mid-size or larger, clean, scented, with water for the customer. Customer pays the trip + {1} BHD; you get {2} BHD of it on every trip, and {3} BHD more with a current-year luxury car."
+ },
+ {
+  "key": "v61.vip.photos_hint",
+  "ar": "التقط 6 صور مباشرة لسيارتك بالكاميرا (من الخارج والداخل). تُفحص الصور تلقائياً.",
+  "en": "Take 6 live photos of your car with the camera (outside and inside). Photos are checked automatically."
+ },
+ {
+  "key": "v61.vip.apply",
+  "ar": "إرسال للفحص",
+  "en": "Send for checking"
+ },
+ {
+  "key": "v61.vip.plans_locked",
+  "ar": "تُفتح الباقات بعد قبول سيارتك في Wasaly VIP.",
+  "en": "Subscriptions open after your car is approved for Wasaly VIP."
+ },
+ {
+  "key": "v61.vip.blocked",
+  "ar": "طلبات مرفوضة كثيرة. يمكنك التقديم مجدداً بعد 30 يوماً.",
+  "en": "Too many rejected requests. You can apply again in 30 days."
+ },
+ {
+  "key": "v61.vip.year_low",
+  "ar": "سيارتك المسجلة أقدم من موديل {0}.",
+  "en": "Your registered car is older than {0}."
+ },
+ {
+  "key": "v61.vip.checklist",
+  "ar": "Wasaly VIP: اختر ما لم يكن متوفراً",
+  "en": "Wasaly VIP: tick what was missing"
+ },
+ {
+  "key": "v61.vip.tag.VIP_NOT_CLEAN",
+  "ar": "غير نظيفة",
+  "en": "Not clean"
+ },
+ {
+  "key": "v61.vip.tag.VIP_NO_SCENT",
+  "ar": "غير معطّرة",
+  "en": "No scent"
+ },
+ {
+  "key": "v61.vip.tag.VIP_NO_WATER",
+  "ar": "لا يوجد ماء",
+  "en": "No water"
+ },
+ {
+  "key": "v61.vip.approve",
+  "ar": "قبول",
+  "en": "Approve"
+ },
+ {
+  "key": "v61.vip.reject",
+  "ar": "رفض",
+  "en": "Reject"
+ },
+ {
+  "key": "v61.vip.empty",
+  "ar": "لا توجد طلبات",
+  "en": "No requests"
+ },
+ {
+  "key": "v61.vip.settings",
+  "ar": "Wasaly VIP",
+  "en": "Wasaly VIP"
+ },
+ {
+  "key": "v61.vip.s_fee",
+  "ar": "رسوم VIP لكل رحلة (دينار)",
+  "en": "VIP fee per trip (BHD)"
+ },
+ {
+  "key": "v61.vip.s_share",
+  "ar": "حصة السائق من رسوم VIP (دينار)",
+  "en": "Driver part of the VIP fee (BHD)"
+ },
+ {
+  "key": "v61.vip.s_new_model",
+  "ar": "رسوم السيارة الفخمة موديل السنة (دينار، للسائق)",
+  "en": "Current-year luxury car fee (BHD, to the driver)"
+ },
+ {
+  "key": "v61.vip.s_min_year",
+  "ar": "أقل موديل مسموح",
+  "en": "Minimum model year"
+ },
+ {
+  "key": "v61.vip.s_reports",
+  "ar": "عدد البلاغات لإيقاف VIP",
+  "en": "Reports that pause VIP"
+ },
+ {
+  "key": "v61.vip.s_reports_days",
+  "ar": "مدة احتساب البلاغات (أيام)",
+  "en": "Report window (days)"
+ },
+ {
+  "key": "v61.vip.photo.front",
+  "ar": "الأمام",
+  "en": "Front"
+ },
+ {
+  "key": "v61.vip.photo.back",
+  "ar": "الخلف",
+  "en": "Back"
+ },
+ {
+  "key": "v61.vip.photo.left",
+  "ar": "الجانب الأيسر",
+  "en": "Left side"
+ },
+ {
+  "key": "v61.vip.photo.right",
+  "ar": "الجانب الأيمن",
+  "en": "Right side"
+ },
+ {
+  "key": "v61.vip.photo.interior_front",
+  "ar": "الداخل - الأمام",
+  "en": "Inside front"
+ },
+ {
+  "key": "v61.vip.photo.interior_back",
+  "ar": "الداخل - الخلف",
+  "en": "Inside back"
+ },
+ {
+  "key": "v61.vip.status.NONE",
+  "ar": "لم يُطلب",
+  "en": "Not requested"
+ },
+ {
+  "key": "v61.vip.status.PENDING",
+  "ar": "قيد الفحص",
+  "en": "Checking"
+ },
+ {
+  "key": "v61.vip.status.REVIEW",
+  "ar": "قيد المراجعة",
+  "en": "Under review"
+ },
+ {
+  "key": "v61.vip.status.APPROVED",
+  "ar": "مقبول",
+  "en": "Approved"
+ },
+ {
+  "key": "v61.vip.status.REJECTED",
+  "ar": "مرفوض",
+  "en": "Rejected"
+ },
+ {
+  "key": "v61.vip.status.SUSPENDED",
+  "ar": "موقوف",
+  "en": "Paused"
+ },
+ {
+  "key": "v61.vip.result.APPROVED",
+  "ar": "تم قبول سيارتك في Wasaly VIP.",
+  "en": "Your car is approved for Wasaly VIP."
+ },
+ {
+  "key": "v61.vip.result.REJECTED",
+  "ar": "لم يُقبل طلبك.",
+  "en": "Your request was not accepted."
+ },
+ {
+  "key": "v61.vip.result.REVIEW",
+  "ar": "طلبك لدى الإدارة للمراجعة.",
+  "en": "Your request is with the admin for review."
+ },
+ {
+  "key": "v61.vip.reason.PHOTO_USED_BY_ANOTHER_DRIVER",
+  "ar": "صورة مستخدمة من حساب آخر",
+  "en": "Photo already used by another account"
+ },
+ {
+  "key": "v61.vip.reason.PHOTO_EDITED",
+  "ar": "صورة معدّلة",
+  "en": "Edited photo"
+ },
+ {
+  "key": "v61.vip.reason.PHOTO_OLD",
+  "ar": "صورة قديمة",
+  "en": "Old photo"
+ },
+ {
+  "key": "v61.vip.reason.NOT_CAPTURED_IN_APP",
+  "ar": "الصور لم تُلتقط مباشرة من التطبيق",
+  "en": "Photos not taken live in the app"
+ },
+ {
+  "key": "v61.vip.reason.MODEL_YEAR_TOO_OLD",
+  "ar": "موديل السيارة قديم",
+  "en": "Model year too old"
+ },
+ {
+  "key": "v61.vip.reason.AI_UNAVAILABLE",
+  "ar": "الفحص التلقائي غير متاح",
+  "en": "Automatic check unavailable"
+ },
+ {
+  "key": "v61.vip.reason.PHOTO_OF_SCREEN",
+  "ar": "صورة من شاشة أو مطبوعة",
+  "en": "Photo of a screen or a printout"
+ },
+ {
+  "key": "v61.vip.reason.DIFFERENT_CARS",
+  "ar": "الصور لسيارات مختلفة",
+  "en": "Photos show different cars"
+ },
+ {
+  "key": "v61.vip.reason.PLATE_MISMATCH",
+  "ar": "اللوحة لا تطابق السيارة المسجلة",
+  "en": "Plate does not match the registered car"
+ },
+ {
+  "key": "v61.vip.reason.CAR_TOO_SMALL",
+  "ar": "السيارة أصغر من الفئة المتوسطة",
+  "en": "Car smaller than mid-size"
+ },
+ {
+  "key": "v61.vip.reason.MODEL_YEAR_MISMATCH",
+  "ar": "السيارة لا تطابق الموديل المسجل",
+  "en": "Car does not match the registered model year"
+ },
+ {
+  "key": "v61.vip.reason.MAKE_MODEL_MISMATCH",
+  "ar": "النوع أو الطراز غير مطابق",
+  "en": "Make or model does not match"
+ },
+ {
+  "key": "v61.vip.reason.COLOUR_MISMATCH",
+  "ar": "اللون غير مطابق",
+  "en": "Colour does not match"
+ },
+ {
+  "key": "v61.vip.reason.AI_NOT_SURE",
+  "ar": "الصور غير واضحة",
+  "en": "Unclear photos"
+ },
+ {
+  "key": "v61.vip.reason.PHOTO_MISSING",
+  "ar": "صورة ناقصة",
+  "en": "Photo missing"
+ },
+ {
+  "key": "v61.vip.reason.REJECTED_BY_ADMIN",
+  "ar": "رفضته الإدارة",
+  "en": "Rejected by the admin"
+ },
+ {
+  "key": "v61.vip.reason.TOO_MANY_REPORTS",
+  "ar": "بلاغات متكررة من العملاء",
+  "en": "Repeated customer reports"
+ },
+ {
+  "key": "err.VEHICLE_REQUIRED",
+  "ar": "سجّل سيارتك أولاً.",
+  "en": "Register your car first."
+ },
+ {
+  "key": "err.VIP_BLOCKED",
+  "ar": "طلبات مرفوضة كثيرة. حاول لاحقاً.",
+  "en": "Too many rejected requests. Try again later."
+ },
+ {
+  "key": "err.VIP_ALREADY_REQUESTED",
+  "ar": "لديك طلب Wasaly VIP مقبول أو قيد المراجعة.",
+  "en": "You already have an approved or pending Wasaly VIP request."
+ },
+ {
+  "key": "err.VIP_PHOTOS_REQUIRED",
+  "ar": "التقط جميع صور السيارة.",
+  "en": "Take all the car photos."
+ },
+ {
+  "key": "err.VIP_VEHICLE_REQUIRED",
+  "ar": "يجب قبول سيارتك في Wasaly VIP أولاً.",
+  "en": "Your car must be approved for Wasaly VIP first."
+ },
+ {
+  "key": "err.VIP_NOT_SUSPENDED",
+  "ar": "هذا السائق غير موقوف عن Wasaly VIP.",
+  "en": "This driver is not paused from Wasaly VIP."
  }
 ]

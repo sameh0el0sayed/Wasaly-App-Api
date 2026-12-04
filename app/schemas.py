@@ -533,6 +533,12 @@ class SettingsPatch(BaseModel):
     service_categories: list[ServiceCategory] | None = Field(default=None, max_length=12)
     vehicle_classes: list[VehicleClassCfg] | None = Field(default=None, max_length=8)
     vip_serves_standard: bool | None = None
+    vip_fee: Decimal | None = Field(default=None, ge=0, le=100)
+    vip_driver_share: Decimal | None = Field(default=None, ge=0, le=100)
+    vip_new_model_fee: Decimal | None = Field(default=None, ge=0, le=100)
+    vip_min_year: int | None = Field(default=None, ge=2000, le=2100)
+    vip_reports_limit: int | None = Field(default=None, ge=0, le=100)
+    vip_reports_days: int | None = Field(default=None, ge=1, le=365)
     require_pickup_photo: bool | None = None
     require_delivery_photo: bool | None = None
     proof_photos_apply_to: Literal["DELIVERY", "ALL"] | None = None
@@ -820,7 +826,8 @@ class DriverLocationIn(BaseModel):
     heading: float | None = Field(default=None, ge=0, le=360)
 
 
-CUSTOMER_RATING_TAGS = {"LATE", "RUDE", "DAMAGED", "NO_CONTACT", "UNSAFE_DRIVING", "FAST", "POLITE", "CAREFUL", "GOOD_CONTACT"}
+CUSTOMER_RATING_TAGS = {"LATE", "RUDE", "DAMAGED", "NO_CONTACT", "UNSAFE_DRIVING", "FAST", "POLITE", "CAREFUL", "GOOD_CONTACT",
+                        "VIP_NOT_CLEAN", "VIP_NO_SCENT", "VIP_NO_WATER"}
 DRIVER_RATING_TAGS = {"NOT_READY", "WRONG_ADDRESS", "NO_ANSWER", "RUDE", "READY", "ACCURATE_ADDRESS", "FRIENDLY"}
 
 

@@ -273,3 +273,9 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | AMOUNT_MISMATCH | routers/premium.py |
 | DRIVER_NOT_FOUND | routers/premium.py |
 | DRIVER_ONLY | routers/premium.py |
+| VEHICLE_REQUIRED | routers/vip.py |
+| VIP_BLOCKED | routers/vip.py |
+| VIP_ALREADY_REQUESTED | routers/vip.py |
+| VIP_PHOTOS_REQUIRED | routers/vip.py |
+| VIP_VEHICLE_REQUIRED | routers/premium.py |
+| VIP_NOT_SUSPENDED | routers/vip.py |
