@@ -13218,5 +13218,30 @@
   "key": "err.AMOUNT_MISMATCH",
   "ar": "المبلغ المدفوع غير مطابق.",
   "en": "The paid amount does not match."
+ },
+ {
+  "key": "v60.pay.title",
+  "ar": "الدفع",
+  "en": "Pay"
+ },
+ {
+  "key": "v60.pay.how",
+  "ar": "ادفع عبر Phoenix Pay: امسح رمز BenefitPay والمبلغ معبّأ، أو استخدم البطاقة. يصلك الإيصال على واتساب.",
+  "en": "Pay on Phoenix Pay: scan the BenefitPay QR with the amount filled in, or use a card. You get the receipt on WhatsApp."
+ },
+ {
+  "key": "v60.pay.waiting",
+  "ar": "بانتظار تأكيد الدفع. تتحدث هذه الصفحة تلقائياً.",
+  "en": "Waiting for payment confirmation. This page updates by itself."
+ },
+ {
+  "key": "err.METHOD_DISABLED",
+  "ar": "طريقة الدفع هذه لم تعد متاحة. استخدم Phoenix Pay.",
+  "en": "This payment method is no longer available. Use Phoenix Pay."
+ },
+ {
+  "key": "err.PAYMENTS_FROZEN",
+  "ar": "المدفوعات متوقفة مؤقتاً. حاول لاحقاً.",
+  "en": "Payments are paused. Try again later."
  }
 ]

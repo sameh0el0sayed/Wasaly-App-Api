@@ -1,5 +1,7 @@
-"""Payments: Tap (online, automatic) and BenefitPay (screenshot + admin confirmation). Cash does not exist.
-All money lands in the company account; the driver share is paid out after the payment is confirmed."""
+"""Payments: Phoenix Pay only (C-20261204-01/02, owner 2026-12-04 "only the new"). PCC creates the payment link, takes the money
+(BenefitPay QR / transfer check / card) and confirms through POST /control/v1/payments/confirmed. Wasaly holds no payment keys or
+account numbers. Tap / Benefit / BenefitPay endpoints answer 409 METHOD_DISABLED; the Tap webhook stays only for charges already open.
+Cash does not exist. The driver share is paid out after the payment is confirmed."""
 import logging
 from decimal import Decimal
 
@@ -38,17 +40,8 @@ async def _mine(db: AsyncSession, user: User, payment_id: int) -> Payment:
 
 @router.get("/methods")
 async def payment_methods(user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
-    """What the payment screen shows: enabled methods, Tap fee, and the company BenefitPay account. All from settings."""
-    s = await settings_service.get_all(db)
-    vat, share = Decimal(s["tap_vat_percent"]) / 100 + 1, Decimal(s["tap_monthly_share"])
-    cats = [{"code": c, "label": lbl, "fee_percent": s[f"{k}_percent"], "fee_fixed": s[f"{k}_fixed"]} for c, (k, lbl) in FEE_CATEGORIES.items()]
-    legacy = lambda k: {"fee_percent": f"{Decimal(s[f'{k}_percent']) * vat:.3f}", "fee_fixed": f"{(Decimal(s[f'{k}_fixed']) + share) * vat:.3f}"}  # noqa: E731  percent and fixed incl. VAT and the per-transaction share
-    return {"methods": [m for m, on in (("TAP", live_test.tap_on(s)), ("BENEFIT", live_test.benefit_on(s)), ("BENEFITPAY", s["benefitpay_enabled"] == "true")) if on],
-            "tap": {**legacy("fee_card_local"), "vat_percent": s["tap_vat_percent"], "per_transaction_fixed": s["tap_monthly_share"], "categories": cats,
-                    "formula": "(amount x percent + fixed + per_transaction_fixed) x (1 + vat_percent/100)"},
-            "benefit": legacy("fee_benefit"),
-            "benefitpay": {"free": True, "fee_percent": "0", "fee_fixed": "0", "account_name": s["benefitpay_account_name"], "account_number": s["benefitpay_account_number"],
-                           "instructions": s["benefitpay_instructions"]}}
+    """One method: Phoenix Pay (no gateway fee charged by Wasaly, no account details in the app)."""
+    return {"methods": ["PHOENIX_PAY"], "phoenix_pay": {"free": True, "url": "https://pay.phoenixsystems.online"}}
 
 
 @router.get("/mine")
@@ -86,6 +79,7 @@ async def payment_fees(payment_id: int, user: User = Depends(customer_user), db:
 @router.post("/{payment_id}/tap")
 async def pay_with_tap(payment_id: int, body: TapIn | None = None, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     """Creates a Tap charge and returns the hosted payment page URL. The gateway fee is added to what the customer pays."""
+    raise HTTPException(409, {"code": "METHOD_DISABLED", "method": "USE_PHOENIX_PAY", "message": "Use Phoenix Pay."})
     p = await _mine(db, user, payment_id)
     if p.payment_status in ("PAID", "PENDING_VERIFICATION"):
         raise HTTPException(409, {"code": "PAYMENT_NOT_OPEN", "status": p.payment_status})
@@ -102,6 +96,7 @@ async def pay_with_tap(payment_id: int, body: TapIn | None = None, user: User = 
 @router.post("/{payment_id}/benefit")
 async def pay_with_benefit(payment_id: int, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     """Benefit through the Tap gateway (hosted page, confirmed automatically). Fee: benefit_fee_* settings."""
+    raise HTTPException(409, {"code": "METHOD_DISABLED", "method": "USE_PHOENIX_PAY", "message": "Use Phoenix Pay."})
     p = await _mine(db, user, payment_id)
     if p.payment_status in ("PAID", "PENDING_VERIFICATION"):
         raise HTTPException(409, {"code": "PAYMENT_NOT_OPEN", "status": p.payment_status})
@@ -141,6 +136,7 @@ async def _tap_charge(db: AsyncSession, user: User, p: Payment, s: dict, method:
 async def pay_with_benefitpay(payment_id: int, body: BenefitPayIn, user: User = Depends(customer_user),
                               db: AsyncSession = Depends(get_db)):
     """Customer transfers to the company BenefitPay account and uploads the screenshot; an admin confirms it."""
+    raise HTTPException(409, {"code": "METHOD_DISABLED", "method": "USE_PHOENIX_PAY", "message": "Use Phoenix Pay."})
     p = await _mine(db, user, payment_id)
     if p.payment_status in ("PAID", "PENDING_VERIFICATION"):
         raise HTTPException(409, {"code": "PAYMENT_NOT_OPEN", "status": p.payment_status})
@@ -157,6 +153,61 @@ async def pay_with_benefitpay(payment_id: int, body: BenefitPayIn, user: User = 
     from ..services.ai_review import wake
     wake()
     return payment_out(p)
+
+
+@router.post("/{payment_id}/phoenix-pay")
+async def pay_with_phoenix_pay(payment_id: int, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    """Asks PCC for the payment link of this payment (same open link when asked again) and returns it in tap_url / pay_url."""
+    from datetime import timedelta
+
+    from ..services import command as _cmd
+    from ..services import phoenix360 as P
+    from ..services.modes import frozen
+    p = await _mine(db, user, payment_id)
+    if p.payment_status in ("PAID", "PENDING_VERIFICATION"):
+        raise HTTPException(409, {"code": "PAYMENT_NOT_OPEN", "status": p.payment_status})
+    if await frozen():
+        raise HTTPException(409, {"code": "PAYMENTS_FROZEN", "message": "Payments are paused. Try again later."})
+    due = p.amount - (p.wallet_amount or 0)
+    st, j = await P.pcc_call("POST", f"/sys360/{_cmd.SYSTEM_CODE}/payment-links", payload={
+        "ref": f"pay:{p.id}", "amount": float(due), "currency": p.currency, "description": f"Wasaly payment #{p.id}",
+        "payer_phone": user.phone, "payer_name": user.full_name, "expires_in_minutes": 1440, "return_event": "payment.paid"})
+    if st not in (200, 201) or not j.get("url"):
+        raise HTTPException(502, {"code": "PAYMENT_LINK_FAILED", "message": "The payment link could not be created. Try again later."})
+    if j.get("status") == "paid":
+        return payment_out(p)  # PCC already confirmed it (or will call payments/confirmed)
+    p.payment_method, p.payment_status, p.reject_reason = "PHOENIX_PAY", "PENDING_PAYMENT", None
+    p.transaction_reference, p.tap_url = str(j.get("link_id") or "")[:100], str(j["url"])[:500]
+    p.gateway_fee, p.fee_category, p.fee_detail = Decimal(0), None, None
+    p.charged_amount = Decimal(str(j.get("total") if j.get("total") is not None else due))
+    await db.commit()
+    out = payment_out(p)
+    out["pay_url"], out["expires_at"] = p.tap_url, j.get("expires_at") or (utcnow() + timedelta(hours=24)).isoformat()
+    return out
+
+
+async def confirm_from_pcc(db: AsyncSession, payment_id: int, b: dict) -> dict:
+    """POST /control/v1/payments/confirmed for ref pay:<id>. Idempotent on link_id; amount must equal the link total."""
+    p = await db.get(Payment, payment_id)
+    if not p:
+        raise HTTPException(404, {"code": "PAYMENT_NOT_FOUND", "message": "Unknown payment reference."})
+    if p.payment_status == "PAID":
+        return {"ok": True, "duplicate": True, "payment_id": p.id}
+    try:
+        amount = Decimal(str(b.get("amount")))
+    except Exception:  # noqa: BLE001
+        amount = None
+    expected = p.charged_amount if p.charged_amount else p.amount - (p.wallet_amount or 0)
+    if amount is None or amount.quantize(Decimal("0.001")) != Decimal(expected).quantize(Decimal("0.001")):
+        from ..services import command as _cmd
+        _cmd.emit("error", "payment.amount_mismatch", "Payment amount mismatch", None, {"payment_id": p.id, "expected": str(expected), "got": str(b.get("amount"))})
+        raise HTTPException(422, {"code": "AMOUNT_MISMATCH", "message": "The paid amount does not match.", "expected": str(expected)})
+    p.transaction_reference = str(b.get("link_id") or p.transaction_reference or "")[:100]
+    p.card_brand = str(b.get("method") or "").upper()[:30] or None
+    p.proof_file = None
+    await finalize_paid(db, p, None, "PHOENIX_PAY")
+    await db.commit()
+    return {"ok": True, "payment_id": p.id}
 
 
 # ---------------- Tap callbacks (no auth: the truth is always re-fetched from Tap) ----------------
