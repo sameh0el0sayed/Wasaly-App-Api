@@ -36,3 +36,8 @@ These rules can only be changed by the owner through PCC.
 - Execute circulars addressed to this system (wasaly / all) whose id is not yet in this repo's git log as 'Circular-Ack: <id>' and whose DONE line does not list this repo, following all other rules (own repo only, server rules, language rules). Commit with 'Circular-Ack: <id>' and push. Never copy or edit the central file.
 - Replies (done, question, blocker, note) go as ONE appended line in REPLIES.md in the PCC repo (owner exception: only that file, append only), never to the owner.
 - A check that finds nothing new writes nothing at all (C-20261201-04).
+
+## Urgent deploys (C-20261205-01)
+- A security fix or a very urgent update goes live the moment it is pushed: put [urgent], [security] or [hotfix] in the commit title (or a line "Deploy: urgent" in the message). PCC deploys it at once and stops a running deploy of the same system.
+- Use it ONLY for: security holes, data loss or leaks; payments or login broken, or stopping wrong/duplicate charges or payouts; the system down for customers, or a runaway loop/job flooding messages, the database, the server or the logs; a live announcement, ad or offer customers see with nothing behind it yet (fix or hide it now).
+- Normal work, UI, features and refactors are pushed without the tag.
