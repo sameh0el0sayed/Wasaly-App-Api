@@ -548,7 +548,7 @@ OWNER_MAP = {
                 "seal_signature_png": ("owner", None), "legal_name": ("owner", None)},
 }
 # Sections PCC pushes to every subscriber system (C-20261203-03 B); stored as owner config, secrets encrypted. Any field accepted.
-OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp")
+OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp", "connect")  # connect.api_key: Phoenix Connect key for Wasaly
 SECRET_HINTS = ("key", "secret", "password", "token")
 
 

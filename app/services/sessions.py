@@ -45,6 +45,11 @@ async def claim_device(db, user: User, device_id: str | None = None) -> str | No
     hdr = request_device.get() or {}
     dev = ((hdr.get("device_id") or device_id or "").strip() or uuid.uuid4().hex)[:64]
     if user.active_device_id and user.active_device_id != dev:
+        if user.active_device_at and (utcnow() - user.active_device_at).total_seconds() < 600:  # C-20261207-08: two phones at once
+            from .control_room import violation
+            violation("same_driver_two_phones", "Same account on two phones",
+                      f"{user.full_name} (#{user.id}) signed in on a second device while the first was active minutes ago.",
+                      {"user_id": user.id, "old_device": user.active_device_id[:12], "new_device": dev[:12]}, once_key=str(user.id), every=1800)
         from ..constants import Role
         from .notifications import silent_push
         from .realtime import hub

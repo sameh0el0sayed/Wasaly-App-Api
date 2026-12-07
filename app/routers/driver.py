@@ -175,6 +175,10 @@ async def driver_location(body: DriverLocationIn, user: User = Depends(driver_us
     in_redis = await cache.set_location(user.id, body.latitude, body.longitude, body.speed_kmh, body.heading)
     # validate + store the raw fix + enqueue for asynchronous map matching (never blocks the driver app)
     verdict = await map_matching.ingest(user.id, body)
+    if str(verdict.get("status", "")).upper().endswith("REJECTED"):  # C-20261207-08: GPS jump / fake location
+        from ..services.control_room import violation
+        violation("gps_jump", "GPS jump (possible fake location)", f"Driver {user.full_name} (#{user.id}) sent an impossible position: {verdict.get('reason')}",
+                  {"driver_id": user.id, "reason": verdict.get("reason")}, once_key=str(user.id), every=600)
     # with Redis up PostgreSQL only gets the latest position every location_db_flush_seconds (it still serves dispatch / recovery)
     last = p.last_location_at
     if not in_redis or not last or (now - (last if last.tzinfo else last.replace(tzinfo=now.tzinfo))).total_seconds() >= settings.location_db_flush_seconds:
@@ -222,6 +226,8 @@ async def counter_offer(offer_id: int, body: PriceRaiseIn, user: User = Depends(
 
 @router.post("/offers/{offer_id}/accept")
 async def accept_offer(offer_id: int, user: User = Depends(driver_user), db: AsyncSession = Depends(get_db)):
+    from ..services.control_room import activity
+    activity(user, "offer_accept", f"Accepting offer #{offer_id}")
     """Race-safe: only one driver can win. The conditional UPDATE (driver_id IS NULL) is the lock."""
     await db.execute(select(DriverProfile.id).where(DriverProfile.user_id == user.id).with_for_update())  # serialize per driver
     offer = (await db.execute(select(OrderOffer).where(OrderOffer.id == offer_id, OrderOffer.driver_id == user.id)
@@ -341,6 +347,17 @@ async def arrived_at_destination(order_id: int, body: ArrivedIn = ArrivedIn(), u
     if photo:
         o.delivery_photo, o.delivery_photo_at = photo, utcnow()
     await transition(db, o, S.ARRIVED_AT_DESTINATION, user.id, "DRIVER")
+    p_ = user.driver_profile
+    if p_ and p_.last_lat is not None and o.destination_latitude is not None:  # C-20261207-08: delivered far from the drop-off
+        from math import asin, cos, radians, sin, sqrt
+
+        from ..services.control_room import violation
+        la1, lo1, la2, lo2 = map(radians, (float(p_.last_lat), float(p_.last_lng), float(o.destination_latitude), float(o.destination_longitude)))
+        km = 12742 * asin(sqrt(sin((la2 - la1) / 2) ** 2 + cos(la1) * cos(la2) * sin((lo2 - lo1) / 2) ** 2))
+        if km > 0.5:
+            violation("delivered_far_from_dropoff", "Marked arrived far from the drop-off",
+                      f"Driver {user.full_name} (#{user.id}) marked order #{o.id} arrived {km:.2f} km from the drop-off.",
+                      {"order_id": o.id, "driver_id": user.id, "distance_km": round(km, 2)})
     now = utcnow()
     o.trip_arrived_at = now
     secs = duration_seconds(o.trip_started_at, now)
@@ -408,6 +425,17 @@ async def driver_cancel(order_id: int, body: ReasonIn, user: User = Depends(driv
             cust.wallet_balance = Decimal(cust.wallet_balance or 0) + fee
             db.add(WalletEntry(user_id=cust.id, amount=fee, kind="DRIVER_CANCEL", ref_id=o.id))
         await notify(db, user.id, "CANCEL_FEE_CHARGED", "Cancellation penalty", f"تم احتساب غرامة {fee:.{dec}f} {o.currency} على إلغائك.", o.id)
+    from datetime import timedelta as _td
+
+    from ..models import OrderStatusHistory as _H
+    from ..services.control_room import violation
+    n_cancel = (await db.execute(select(func.count()).select_from(_H).where(_H.changed_by == user.id, _H.new_status.in_(("SEARCHING", "CANCELLED")),
+                                                                            _H.old_status.in_(("ACCEPTED", "DRIVER_ON_THE_WAY", "ARRIVED_AT_PICKUP")),
+                                                                            _H.changed_at >= utcnow() - _td(hours=24)))).scalar_one()
+    if n_cancel + 1 >= 3:  # C-20261207-08: repeated cancellations (bonus farming)
+        violation("repeated_cancellations", "Repeated cancellations by a driver",
+                  f"Driver {user.full_name} (#{user.id}) cancelled {n_cancel + 1} accepted trips in 24 h (latest #{o.id}).",
+                  {"driver_id": user.id, "count_24h": n_cancel + 1, "order_id": o.id}, once_key=str(user.id), every=86400)
     for aid in (await db.execute(select(User.id).where(User.role.in_(list(Role.ADMINS)), User.account_status == "APPROVED"))).scalars().all():
         await notify(db, aid, "DRIVER_CANCELLED_AFTER_ACCEPT", "سائق ألغى بعد القبول", f"ألغى السائق {user.full_name} الرحلة #{o.id}.", o.id)
     # back to searching (the same driver is not offered again); the customer keeps the order

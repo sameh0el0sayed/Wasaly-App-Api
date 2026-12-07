@@ -87,6 +87,13 @@ async def adjust_price(order_id: int, body: PriceAdjustIn, admin: User = Depends
     old = o.final_price
     if not fits_decimals(body.new_price, o.currency_decimals):
         raise HTTPException(422, {"code": "TOO_MANY_DECIMALS", "currency": o.currency, "max_decimals": o.currency_decimals})
+    if o.order_status == "COMPLETED":  # C-20261207-08: fare edited after the trip
+        from ...services.control_room import violation
+        violation("fare_edited_after_trip", "Trip fare edited after the trip",
+                  f"Admin {admin.full_name} (#{admin.id}) changed order #{o.id}: {old} -> {body.new_price}. Reason: {body.reason}",
+                  {"order_id": o.id, "admin_id": admin.id, "old": str(old), "new": str(body.new_price)}, severity="critical")
+    from ...services.control_room import activity
+    activity(admin, "order_price_edit", f"Editing the price of order #{o.id}")
     o.final_price, o.price_adjusted = body.new_price, True
     o.commission, o.customer_total, o.driver_earning, cut = split_order(o, o.final_price)
     o.commission, o.customer_total = apply_discount(o.commission, o.customer_total, o.discount_amount or 0)  # keeps the order's original discount

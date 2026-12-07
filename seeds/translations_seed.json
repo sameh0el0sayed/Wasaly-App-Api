@@ -13628,5 +13628,75 @@
   "key": "err.PLAN_LIMIT_REACHED",
   "ar": "باقتك لا تسمح بمستخدمين إضافيين. قم بترقية باقتك.",
   "en": "Your plan allows no more users. Upgrade your plan."
+ },
+ {
+  "key": "v63.connect.connectors",
+  "ar": "الربطات",
+  "en": "Connectors"
+ },
+ {
+  "key": "v63.connect.devices",
+  "ar": "الأجهزة",
+  "en": "Devices"
+ },
+ {
+  "key": "v63.connect.connect",
+  "ar": "ربط",
+  "en": "Connect"
+ },
+ {
+  "key": "v63.connect.upgrade",
+  "ar": "ترقية الباقة",
+  "en": "Upgrade plan"
+ },
+ {
+  "key": "err.CONNECT_NOT_LINKED",
+  "ar": "Phoenix Connect غير مربوط بعد.",
+  "en": "Phoenix Connect is not linked yet."
+ },
+ {
+  "key": "err.CONNECT_UNAVAILABLE",
+  "ar": "Phoenix Connect غير متاح الآن. حاول لاحقاً.",
+  "en": "Phoenix Connect is not reachable. Try again later."
+ },
+ {
+  "key": "err.OTP_WAIT_60_SECONDS",
+  "ar": "انتظر 60 ثانية قبل طلب رمز جديد.",
+  "en": "Wait 60 seconds before asking for a new code."
+ },
+ {
+  "key": "err.OTP_LIMIT_FOR_THIS_NUMBER",
+  "ar": "رموز كثيرة لهذا الرقم. حاول لاحقاً.",
+  "en": "Too many codes for this number. Try again later."
+ },
+ {
+  "key": "err.OTP_LOCKED_FOR_THIS_NUMBER",
+  "ar": "رموز خاطئة كثيرة. الرقم موقوف لمدة ساعة.",
+  "en": "Too many wrong codes. This number is locked for 1 hour."
+ },
+ {
+  "key": "err.BULK_LIMIT",
+  "ar": "أرقام مختلفة كثيرة خلال دقيقة.",
+  "en": "Too many different numbers in one minute."
+ },
+ {
+  "key": "err.UNKNOWN_FIELDS",
+  "ar": "الطلب يحتوي على حقول غير مسموحة.",
+  "en": "The request has fields that are not allowed."
+ },
+ {
+  "key": "err.PHONE_INVALID",
+  "ar": "رقم الهاتف غير صالح. استخدم الصيغة الدولية.",
+  "en": "The phone number is not valid. Use international digits."
+ },
+ {
+  "key": "err.BODY_TOO_LARGE",
+  "ar": "الطلب كبير جداً.",
+  "en": "The request is too large."
+ },
+ {
+  "key": "err.BLOCKED",
+  "ar": "هذا الإجراء محظور.",
+  "en": "This action is blocked."
  }
 ]
