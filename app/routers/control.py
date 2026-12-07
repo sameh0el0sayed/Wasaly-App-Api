@@ -545,7 +545,9 @@ OWNER_MAP = {
     "tax": {"vat_rate": ("setting", "tap_vat_percent"), "vat_mode": ("owner", None), "vat_number": ("owner", None), "vat_enabled": ("owner", None)},
     "company": {"name": ("owner", "company_name"), "cr_number": ("owner", None), "support_phone": ("setting", "support_phone"),
                 "support_email": ("setting", "support_email"), "support_whatsapp": ("setting", "support_whatsapp"),
-                "seal_signature_png": ("owner", None), "legal_name": ("owner", None)},
+                "seal_signature_png": ("owner", None), "legal_name": ("owner", None), "name_ar": ("owner", "company_name_ar"),
+                "legal_form": ("owner", "company_legal_form"), "cr_registered": ("owner", "company_cr_registered"),
+                "cr_expiry": ("owner", "company_cr_expiry")},
 }
 # Sections PCC pushes to every subscriber system (C-20261203-03 B); stored as owner config, secrets encrypted. Any field accepted.
 OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp", "connect")  # connect.api_key: Phoenix Connect key for Wasaly

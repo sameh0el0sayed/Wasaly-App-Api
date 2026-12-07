@@ -13698,5 +13698,10 @@
   "key": "err.BLOCKED",
   "ar": "هذا الإجراء محظور.",
   "en": "This action is blocked."
+ },
+ {
+  "key": "v64.company.cr",
+  "ar": "س.ت",
+  "en": "CR"
  }
 ]

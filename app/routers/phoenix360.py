@@ -55,6 +55,16 @@ def err(status: int, code: str, message: str, **extra):
     raise HTTPException(status, {"code": code, "message": message, **extra})
 
 
+# ---------------------------------------------------------------- company (C-20261207-26) ----------
+@public_router.get("/company")
+async def company():
+    """Legal company details pushed by PCC (unified 'company' section). Never hard-coded in the apps."""
+    o = await command.owner_all()
+    return {"name": o.get("company_name") or "PHOENIX AI SYSTEMS W.L.L", "name_ar": o.get("company_name_ar"),
+            "cr_number": o.get("company_cr_number") or o.get("cr_number"), "legal_form": o.get("company_legal_form"),
+            "cr_registered": o.get("company_cr_registered"), "cr_expiry": o.get("company_cr_expiry")}
+
+
 # ---------------------------------------------------------------- legal ----------
 @router.get("/legal")
 async def legal(lang: str = "en"):
