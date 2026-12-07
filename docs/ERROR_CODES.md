@@ -284,3 +284,5 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | PLATE_IN_USE | routers/sanad_import.py |
 | ACCOUNT_BANNED | routers/sanad_import.py |
 | BULK_TOO_LARGE | routers/sanad_import.py |
+| PLANS_UNAVAILABLE | routers/phoenix360.py |
+| PLAN_LIMIT_REACHED | routers/portal.py |

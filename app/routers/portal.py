@@ -214,6 +214,15 @@ async def _set_member(db, mid: str, phone: str, role: str) -> MerchantMember:
     if not u:
         raise HTTPException(404, {"code": "USER_NOT_FOUND", "message": "The person must have a Wasaly account first"})
     mm = (await db.execute(select(MerchantMember).where(MerchantMember.merchant_id == mid, MerchantMember.user_id == u.id))).scalar_one_or_none()
+    if not mm or not mm.is_active:  # C-20261206-12: Phoenix 360 plan limit on users
+        from ..models import Merchant as _M
+        lim = ((( await db.get(_M, mid)).onboarding or {}).get("limits") or {}).get("users")
+        if lim is not None:
+            n = (await db.execute(select(func.count()).select_from(MerchantMember).where(MerchantMember.merchant_id == mid,
+                                                                                         MerchantMember.is_active.is_(True)))).scalar_one()
+            if n >= int(lim):
+                raise HTTPException(409, {"code": "PLAN_LIMIT_REACHED", "message": "Your plan allows no more users. Upgrade your plan.",
+                                          "limit": "users", "max": int(lim), "upgrade_url": "https://id.phoenixsystems.online/billing"})
     if mm:
         mm.role, mm.is_active = role, True
     else:

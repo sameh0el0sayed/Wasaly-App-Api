@@ -13533,5 +13533,100 @@
   "key": "err.VIP_NOT_SUSPENDED",
   "ar": "هذا السائق غير موقوف عن Wasaly VIP.",
   "en": "This driver is not paused from Wasaly VIP."
+ },
+ {
+  "key": "v62.pay.we_accept",
+  "ar": "نقبل",
+  "en": "We accept"
+ },
+ {
+  "key": "v62.pay.amount",
+  "ar": "المبلغ",
+  "en": "Amount"
+ },
+ {
+  "key": "v62.pay.transfer_fee",
+  "ar": "رسوم التحويل",
+  "en": "Transfer fee"
+ },
+ {
+  "key": "v62.pay.total",
+  "ar": "الإجمالي",
+  "en": "Total"
+ },
+ {
+  "key": "v62.pay.card_note",
+  "ar": "رسوم التحويل للدفع بالبطاقة أعلى قليلاً.",
+  "en": "Card payments have a slightly higher transfer fee."
+ },
+ {
+  "key": "v62.pay.continue",
+  "ar": "متابعة الدفع",
+  "en": "Continue to pay"
+ },
+ {
+  "key": "v62.plans.title",
+  "ar": "باقات Phoenix 360",
+  "en": "Phoenix 360 plans"
+ },
+ {
+  "key": "v62.plans.month",
+  "ar": "شهر",
+  "en": "month"
+ },
+ {
+  "key": "v62.plans.subscribe",
+  "ar": "اشترك",
+  "en": "Subscribe"
+ },
+ {
+  "key": "v62.plans.unlimited",
+  "ar": "غير محدود",
+  "en": "Unlimited"
+ },
+ {
+  "key": "v62.plans.limit.systems",
+  "ar": "الأنظمة",
+  "en": "Systems"
+ },
+ {
+  "key": "v62.plans.limit.users",
+  "ar": "المستخدمون",
+  "en": "Users"
+ },
+ {
+  "key": "v62.plans.limit.branches",
+  "ar": "الفروع",
+  "en": "Branches"
+ },
+ {
+  "key": "v62.plans.limit.sanad_conversations",
+  "ar": "محادثات سند",
+  "en": "Sanad conversations"
+ },
+ {
+  "key": "v62.plans.limit.sada_minutes",
+  "ar": "دقائق صدى",
+  "en": "Sada minutes"
+ },
+ {
+  "key": "v62.plans.limit.reports",
+  "ar": "التقارير",
+  "en": "Reports"
+ },
+ {
+  "key": "v62.plans.limit.support_hours",
+  "ar": "ساعات الدعم",
+  "en": "Support hours"
+ },
+ {
+  "key": "err.PLANS_UNAVAILABLE",
+  "ar": "الباقات غير متاحة الآن. حاول لاحقاً.",
+  "en": "Plans are not available right now. Try again later."
+ },
+ {
+  "key": "err.PLAN_LIMIT_REACHED",
+  "ar": "باقتك لا تسمح بمستخدمين إضافيين. قم بترقية باقتك.",
+  "en": "Your plan allows no more users. Upgrade your plan."
  }
 ]

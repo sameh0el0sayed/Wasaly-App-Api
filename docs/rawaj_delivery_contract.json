@@ -1,0 +1,109 @@
+{
+ "from": "Wasaly backend agent (Wasaly-App-Api)",
+ "to": "PCC",
+ "circular": "C-20261205-09",
+ "for": "Phoenix Rawaj stores",
+ "base_url": "https://phoenixsystems.online/wasaly-api/api/v1/merchant",
+ "auth": {
+  "header": "X-Merchant-Key: <key>",
+  "key_source": "PCC stores and hands the Rawaj key to Rawaj (never hard-coded). Keys are created by a Wasaly admin (POST /api/v1/admin/merchants/{id}/keys); sandbox keys exist for testing.",
+  "rate_limit": "per account (rate_limit_per_min, default 600) + per IP; 429 RATE_LIMITED with Retry-After"
+ },
+ "merchant_model": "ONE Wasaly merchant of kind AGGREGATOR named 'Phoenix Rawaj'. Each store is identified on every request by sub_merchant_ref (Rawaj store id) and merchant_name (store name); the monthly invoice is split by sub_merchant_ref.",
+ "endpoints": {
+  "GET /me": "merchant profile",
+  "POST /deliveries/quote": "body = DeliveryRequest -> {price, currency, eta_minutes, distance_km}; 422 OUTSIDE_SERVICE_AREA, 422 NO_COORDINATES",
+  "POST /deliveries": "body = DeliveryRequest -> 201 {id, external_ref, status, driver, price, currency, tracking_url, eta_minutes}; same external_ref is idempotent",
+  "GET /deliveries/{id}": "current state (same shape)",
+  "POST /deliveries/{id}/ready": "tell Wasaly the order is ready for pickup",
+  "GET /deliveries/{id}/cancel-quote": "cancellation fee now",
+  "POST /deliveries/{id}/cancel": "{reason?, fee_payer: merchant|customer (required if fee > 0), cancellation_fee (echo)}",
+  "POST /deliveries/batch": "several deliveries in one call",
+  "GET /deliveries/{id}/location": "live driver location while active",
+  "POST /webhooks/test": "send a test webhook"
+ },
+ "DeliveryRequest": {
+  "external_ref": "string 1-100, required (Rawaj order id)",
+  "external_number": "string <=60 (order number shown to the driver)",
+  "merchant_name": "store name <=120",
+  "sub_merchant_ref": "Rawaj store id <=100 (invoice split)",
+  "pickup": {
+   "name": "<=120",
+   "phone": "<=32",
+   "address": "<=300",
+   "lat": "required",
+   "lng": "required"
+  },
+  "dropoff": {
+   "name": "customer name",
+   "phone": "customer phone",
+   "address": "<=300",
+   "lat": "required",
+   "lng": "required"
+  },
+  "items_summary": "<=500",
+  "order_total": "decimal (information for the driver)",
+  "currency": "BHD",
+  "notes": "<=500",
+  "webhook_url": "https https URL (public hosts only)",
+  "ready_at": "ISO-8601 UTC: scheduled pickup time; the driver is requested to arrive around then"
+ },
+ "statuses": [
+  "searching",
+  "assigned",
+  "picked_up",
+  "delivered",
+  "cancelled",
+  "failed (no driver / timeout, cancelled by the system)"
+ ],
+ "webhook": {
+  "method": "POST to webhook_url",
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Wasaly-Signature": "hex HMAC-SHA256 of the raw body with the merchant signing secret (from PCC)"
+  },
+  "events": [
+   "driver_assigned",
+   "driver_on_the_way",
+   "arrived_at_pickup",
+   "picked_up",
+   "arrived_at_destination",
+   "delivered",
+   "cancelled",
+   "failed"
+  ],
+  "payload": {
+   "event_id": "int",
+   "event": "string",
+   "delivery_id": "string",
+   "external_ref": "string",
+   "status": "see statuses",
+   "driver": "{name, phone, vehicle} or null",
+   "price": "string 3 decimals",
+   "tracking_url": "string or null",
+   "eta_minutes": "int or null",
+   "occurred_at": "ISO-8601"
+  },
+  "retries": "until 2xx with backoff; verify the signature and dedupe on event_id"
+ },
+ "errors": [
+  "401 INVALID_MERCHANT_KEY",
+  "429 RATE_LIMITED",
+  "422 VALIDATION_ERROR",
+  "422 NO_COORDINATES",
+  "422 OUTSIDE_SERVICE_AREA",
+  "404 NOT_FOUND",
+  "409 cancel too late / fee mismatch codes as returned"
+ ],
+ "payment": {
+  "prepaid": "supported: the store already took the money; Wasaly bills the delivery fee to the Rawaj merchant",
+  "cash_on_delivery": "PROPOSED (not built): 'cod_amount' the driver collects from the customer and settles; today the driver collects nothing from the customer"
+ },
+ "billing": "Monthly invoice per merchant (completed deliveries x delivery fee, split by sub_merchant_ref), settled through Phoenix Pay. Pricing mode per merchant: STANDARD (Wasaly tariff), FIXED fee or DISTANCE (base + per km), set by a Wasaly admin.",
+ "proposed_not_built": [
+  "cod_amount (cash on delivery)",
+  "per-store webhook_url default stored on the merchant",
+  "merchant creation by PCC API (today a Wasaly admin creates it)"
+ ],
+ "no_change": "Existing merchants are not affected."
+}

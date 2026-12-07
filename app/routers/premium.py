@@ -65,7 +65,7 @@ async def _driver(db, driver_id: str) -> tuple[User, DriverProfile]:
 
 def _out(x: DriverPremiumPayment, reused: bool = False) -> dict:
     return {"payment_id": x.id, "plan_key": x.plan_key, "months": x.months, "amount": f3(x.amount), "vat": f3(x.vat), "total": f3(x.total),
-            "currency": x.currency, "payment_link": x.payment_link, "expires_at": x.expires_at.isoformat() if x.expires_at else None,
+            "currency": x.currency, "payment_link": x.payment_link, "fees": getattr(x, "_fees", None), "expires_at": x.expires_at.isoformat() if x.expires_at else None,
             "status": x.status, "reused": reused}
 
 
@@ -95,6 +95,7 @@ async def request_premium(db, u: User, p: DriverProfile, plan_key: str, channel:
         await db.rollback()
         err(502, "PAYMENT_LINK_FAILED", "The payment link could not be created. Try again later.")
     x.link_id, x.payment_link = str(j.get("link_id") or ""), str(j["url"])[:300]
+    x._fees = j.get("fees") if isinstance(j.get("fees"), dict) else None  # shown before paying (not stored)
     if j.get("total") is not None and Decimal(str(j["total"])).quantize(Q) != x.total:  # PCC computes VAT: trust its total
         x.total = Decimal(str(j["total"])).quantize(Q)
         x.vat = Decimal(str(j.get("vat") or 0)).quantize(Q)
@@ -151,6 +152,11 @@ async def payment_confirmed(request: Request, db: AsyncSession = Depends(get_db)
         x.paid_at = now
     x.method, x.receipt_no = str(b.get("method") or "")[:20] or None, str(b.get("receipt_no") or "")[:60] or None
     x.receipt_url = str(b.get("receipt_url") or "")[:300] or None
+    try:
+        x.transfer_fee = Decimal(str(b["transfer_fee"])) if b.get("transfer_fee") is not None else None
+        x.charged_total = Decimal(str(b["charged"])) if b.get("charged") is not None else None
+    except Exception:  # noqa: BLE001
+        pass
     start = p.premium_until if p.premium_until and p.premium_until > now else now
     p.premium_until = start + timedelta(days=30 * x.months)
     p.tier_pending, p.premium_notified_days = None, None
@@ -187,7 +193,8 @@ async def my_premium(user: User = Depends(current_user), db: AsyncSession = Depe
             "premium_until": p.premium_until.isoformat() if p.premium_until else None,
             "plans": [{"key": k, "months": m_, "amount": f3(v), "vat": f3(v * rate), "total": f3(v + v * rate), "currency": "BHD"} for k, (m_, v) in PLANS.items()],
             "open": _out(open_) if open_ else None,
-            "receipts": [{"payment_id": r.id, "months": r.months, "total": f3(r.total), "paid_at": r.paid_at.isoformat() if r.paid_at else None,
+            "receipts": [{"payment_id": r.id, "months": r.months, "total": f3(r.total), "transfer_fee": f3(r.transfer_fee) if r.transfer_fee is not None else None,
+                          "charged": f3(r.charged_total) if r.charged_total is not None else None, "paid_at": r.paid_at.isoformat() if r.paid_at else None,
                           "receipt_no": r.receipt_no, "receipt_url": r.receipt_url} for r in paid],
             "pay_url": "https://pay.phoenixsystems.online"}
 

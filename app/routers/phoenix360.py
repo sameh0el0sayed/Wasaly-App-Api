@@ -207,6 +207,35 @@ async def download_export(token: str, db: AsyncSession = Depends(get_db)):
                     headers={"Content-Disposition": f'attachment; filename="wasaly-data-{u.id}.json"'})
 
 
+# ---------------------------------------------------------------- Phoenix 360 plans (C-20261206-12) ----------
+_plans_cache: dict = {"at": 0.0, "v": None}
+PLANS_URL = "https://phoenixsystems.online/control-api/api/v1/public/plans"
+
+
+@router.get("/phoenix360/plans")
+async def phoenix360_plans():
+    """Read-only copy of PCC /public/plans (cached 10 minutes). Wasaly sells no plans of its own; Subscribe opens Phoenix ID billing."""
+    import time
+
+    import httpx
+    if _plans_cache["v"] is not None and time.time() - _plans_cache["at"] < 600:
+        return _plans_cache["v"]
+    try:
+        async with httpx.AsyncClient(timeout=5) as c:
+            r = await c.get(PLANS_URL)
+        v = r.json() if r.status_code == 200 else None
+    except Exception:  # noqa: BLE001
+        v = None
+    if v is None:
+        if _plans_cache["v"] is not None:
+            return _plans_cache["v"]
+        err(503, "PLANS_UNAVAILABLE", "Plans are not available right now. Try again later.")
+    out = v if isinstance(v, dict) else {"plans": v}
+    out["subscribe_url"] = "https://id.phoenixsystems.online/billing"
+    _plans_cache.update(at=time.time(), v=out)
+    return out
+
+
 # ---------------------------------------------------------------- Phoenix Store: banner + owned items ----------
 @router.get("/store/banner")
 async def store_banner(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
@@ -332,7 +361,8 @@ def _tenant(m: Merchant) -> dict:
     return {"tenant_id": P.merchant_ref(m.id), "name": m.name, "phone": m.phone, "account_type": m.account_type, "pid_user_id": m.pid_user_id,
             "status": "active" if m.is_active else "suspended", "country": (m.onboarding or {}).get("country", "BH"),
             "currency": (m.onboarding or {}).get("currency", "BHD"), "business_type": (m.onboarding or {}).get("business_type"), "trial_ends_at": m.trial_ends_at.isoformat() if m.trial_ends_at else None,
-            "pid_roles": ["business_owner"], "created_at": m.created_at.isoformat() if m.created_at else None}
+            "pid_roles": ["business_owner"], "created_at": m.created_at.isoformat() if m.created_at else None,
+            "plan": (m.onboarding or {}).get("plan"), "limits": (m.onboarding or {}).get("limits")}
 
 
 @control_router.post("/onboarding/tenants", status_code=201)
@@ -399,12 +429,22 @@ async def onboarding_tenant_get(tid: str, db: AsyncSession = Depends(get_db)):
     return _tenant(await _merchant(db, tid))
 
 
-async def set_business_status(db, a: User, tid: str, status: str) -> dict:
-    """POST /control/v1/tenants/{biz_...}/status from Phoenix 360 (service on/off, non-payment)."""
+async def set_business_status(db, a: User, tid: str, status: str, b: dict | None = None) -> dict:
+    """POST /control/v1/tenants/{biz_...}/status from Phoenix 360 (service on/off, non-payment).
+    C-20261206-12: also carries plan (starter|basic|advanced) and limits {systems, users, branches, sanad_conversations,
+    sada_minutes, reports, support_hours} (null = unlimited); stored on the tenant and enforced (team size)."""
     m = await _merchant(db, tid)
     if status not in ("active", "suspended"):
         err(422, "VALIDATION_ERROR", "status must be active or suspended.", field="status")
     m.is_active = status == "active"
+    b = b or {}
+    if b.get("plan") in ("starter", "basic", "advanced") or isinstance(b.get("limits"), dict):
+        ob = dict(m.onboarding or {})
+        if b.get("plan") in ("starter", "basic", "advanced"):
+            ob["plan"] = b["plan"]
+        if isinstance(b.get("limits"), dict):
+            ob["limits"] = b["limits"]
+        m.onboarding = ob
     pcc_audit(db, a, "TENANT_STATUS", "merchant", m.id, details={"status": status})
     await db.commit()
     return _tenant(m)

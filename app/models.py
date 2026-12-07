@@ -516,6 +516,8 @@ class Payment(Base):
     driver: Mapped["User | None"] = relationship(foreign_keys=[driver_id], lazy="selectin")
     order: Mapped["Order | None"] = relationship(foreign_keys=[order_id], lazy="selectin")
     subscription: Mapped["Subscription | None"] = relationship(foreign_keys=[subscription_id], lazy="selectin")
+    transfer_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # Phoenix Pay fee paid by the customer (not Wasaly revenue)
+    charged_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # amount + transfer fee actually charged
 
 
 class DriverPayout(Base):
@@ -1334,6 +1336,8 @@ class DriverPremiumPayment(Base):
     receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    transfer_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
+    charged_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
 
 
 class VipApplication(Base):

@@ -104,15 +104,16 @@ def to_pdf(g: dict, lang: str) -> bytes:
         if name not in pdfmetrics.getRegisteredFontNames():
             pdfmetrics.registerFont(TTFont(name, str(FONTS / f)))
     rtl = lang != "en"
-    if rtl:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
+    import re
 
-        def s(x):
-            return get_display(arabic_reshaper.reshape(str(x)))
-    else:
-        def s(x):
-            return str(x)
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+    _ar = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+    def s(x):
+        # C-20261205-03: shape + reorder EVERY dynamic text that has Arabic (names, areas, mixed lines), in both languages.
+        x = str(x)
+        return get_display(arabic_reshaper.reshape(x)) if _ar.search(x) else x
     align = 2 if rtl else 0
     h1 = ParagraphStyle("h1", fontName="DV-B", fontSize=16, alignment=align, spaceAfter=4)
     h2 = ParagraphStyle("h2", fontName="DV-B", fontSize=12, alignment=align, spaceBefore=10, spaceAfter=4, textColor=colors.HexColor("#1F3A5F"))

@@ -267,7 +267,7 @@ async def tenant_status(tid: str, request: Request, a: User = Depends(actor_dep)
     b = await body_json(request)
     if tid.startswith("biz_"):  # Phoenix 360 business tenant (C-20261203-04 H)
         from .phoenix360 import set_business_status
-        return await set_business_status(db, a, tid, str(need(b, "status")))
+        return await set_business_status(db, a, tid, str(need(b, "status")), b)
     uid = tid[1:] if tid.startswith("u") else tid
     if not uid.isdigit():
         raise HTTPException(404, {"code": "TENANT_NOT_FOUND", "message": "Tenant not found."})

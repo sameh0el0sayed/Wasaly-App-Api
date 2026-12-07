@@ -183,6 +183,7 @@ async def pay_with_phoenix_pay(payment_id: int, user: User = Depends(customer_us
     await db.commit()
     out = payment_out(p)
     out["pay_url"], out["expires_at"] = p.tap_url, j.get("expires_at") or (utcnow() + timedelta(hours=24)).isoformat()
+    out["fees"] = j.get("fees") if isinstance(j.get("fees"), dict) else None  # C-20261206-04: {benefitpay, card} transfer fee
     return out
 
 
@@ -204,6 +205,11 @@ async def confirm_from_pcc(db: AsyncSession, payment_id: int, b: dict) -> dict:
         raise HTTPException(422, {"code": "AMOUNT_MISMATCH", "message": "The paid amount does not match.", "expected": str(expected)})
     p.transaction_reference = str(b.get("link_id") or p.transaction_reference or "")[:100]
     p.card_brand = str(b.get("method") or "").upper()[:30] or None
+    try:  # C-20261206-04: transfer fee paid by the customer on top (not Wasaly revenue, not VAT-able by Wasaly)
+        p.transfer_fee = Decimal(str(b["transfer_fee"])) if b.get("transfer_fee") is not None else None
+        p.charged_total = Decimal(str(b["charged"])) if b.get("charged") is not None else None
+    except Exception:  # noqa: BLE001
+        pass
     p.proof_file = None
     await finalize_paid(db, p, None, "PHOENIX_PAY")
     await db.commit()
