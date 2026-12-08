@@ -13703,5 +13703,20 @@
   "key": "v64.company.cr",
   "ar": "س.ت",
   "en": "CR"
+ },
+ {
+  "key": "err.STORE_NOT_FOUND",
+  "ar": "لم يتم العثور على المتجر.",
+  "en": "Store not found."
+ },
+ {
+  "key": "err.BUSINESS_TYPES_UNAVAILABLE",
+  "ar": "أنواع الأنشطة غير متاحة حاليًا. حاول لاحقًا.",
+  "en": "Business types are not available right now. Try again later."
+ },
+ {
+  "key": "err.NOT_A_BUSINESS",
+  "ar": "يمكن لحساب النشاط التجاري فقط تعديل قائمته.",
+  "en": "Only a business account can change its menu."
  }
 ]

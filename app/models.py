@@ -1017,6 +1017,8 @@ class Merchant(Base):
     account_type: Mapped[str | None] = mapped_column(String(12), nullable=True)  # company | individual
     onboarding: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # values/billing/features from PCC (read-only data)
     trial_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    slug: Mapped[str | None] = mapped_column(String(80), nullable=True, unique=True, index=True)  # public link / QR (C-20261208-13)
+    slug_aliases: Mapped[list | None] = mapped_column(JSON, nullable=True)  # old slugs kept as permanent redirects
 
 
 class MerchantKey(Base):

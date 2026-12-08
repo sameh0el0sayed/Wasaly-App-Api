@@ -112,7 +112,7 @@ async def _tap_charge(db: AsyncSession, user: User, p: Payment, s: dict, method:
     detail = tap_fee_detail(due, s, p.currency_decimals, category)
     fee = Decimal(detail["total"])
     charged = due + fee
-    base = settings.public_base_url.rstrip("/")
+    base = settings.public_url.rstrip("/")
     ref = f"PAY-{p.id}"
     charge = await tap.create_charge({
         "amount": float(charged), "currency": p.currency, "threeDSecure": True, "save_card": False,

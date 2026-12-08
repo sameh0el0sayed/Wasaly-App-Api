@@ -91,6 +91,8 @@ async def create_merchant(body: MerchantIn, admin: User = Depends(super_admin_us
                  signing_secret_encrypted=encrypt(secret), created_by=admin.id, kind=body.kind, pricing_mode=body.pricing_mode,
                  fixed_fee=body.fixed_fee, base_fee=body.base_fee, per_km=body.per_km, rate_limit_per_min=body.rate_limit_per_min)
     db.add(m)
+    from ..services.store_slug import ensure_slug
+    await ensure_slug(db, m)
     audit(db, admin.id, "MERCHANT_CREATED", "merchant", mid, details={"name": m.name})
     await db.commit()
     return {**_m(m), "api_key": api_key, "signing_secret": secret}  # shown ONCE
@@ -166,6 +168,9 @@ async def patch_merchant(mid: str, body: MerchantPatch, admin: User = Depends(ad
     _check_cfg(data.get("kind"), data.get("pricing_mode"), data.get("fixed_fee", m.fixed_fee), data.get("base_fee", m.base_fee), data.get("per_km", m.per_km))
     for k, v in data.items():
         setattr(m, k, v)
+    if "name" in data:  # renamed: new slug, the old one stays a permanent redirect (C-20261208-13)
+        from ..services.store_slug import ensure_slug
+        await ensure_slug(db, m)
     audit(db, admin.id, "MERCHANT_UPDATED", "merchant", mid, details=data)
     await db.commit()
     return _m(m)

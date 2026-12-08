@@ -295,7 +295,7 @@ async def resolve_sos(sos_id: int, body: ResolveIn, admin: User = Depends(_admin
 # ======================= 3) trip share link =======================
 def _share_url(token: str) -> str:
     from ..config import settings
-    base = getattr(settings, "public_base_url", None) or "https://phoenixsystems.online/wasaly-api"
+    base = settings.public_url
     return f"{base.rstrip('/')}/t/{token}"
 
 
@@ -332,7 +332,7 @@ async def revoke_share(order_id: int, user: User = Depends(customer_user), db: A
 
 def _base() -> str:
     from ..config import settings
-    return (getattr(settings, "public_base_url", None) or "https://phoenixsystems.online/wasaly-api").rstrip("/")
+    return (settings.public_url).rstrip("/")
 
 
 async def _public_trip(db: AsyncSession, token: str) -> dict:
@@ -442,14 +442,16 @@ function paint(){const d=last,t=I[lang];document.documentElement.lang=lang;docum
 function draw(d){const pts=[];if(d.pickup.lat!=null)pts.push([d.pickup.lat,d.pickup.lng]);(d.stops||[]).forEach(s=>pts.push([s.lat,s.lng]));if(d.destination.lat!=null)pts.push([d.destination.lat,d.destination.lng]);
  if(!pins.length&&pts.length){pts.forEach((p,i)=>pins.push(L.marker(p).addTo(m)));line=L.polyline(pts,{color:'#1652F0',weight:4,dashArray:'6 8'}).addTo(m);m.fitBounds(pts,{padding:[30,30]})}
  if(d.driver_location){const p=[d.driver_location.lat,d.driver_location.lng];car?car.setLatLng(p):car=L.circleMarker(p,{radius:10,color:'#fff',weight:3,fillColor:'#1652F0',fillOpacity:1}).addTo(m)}else if(car){m.removeLayer(car);car=null}}
-async function tick(){try{const r=await fetch('../api/public/trips/'+T);if(r.status>=400){document.getElementById('s').innerHTML='<div class="st">'+I[lang].gone+'</div>';return}
+const B=location.pathname.startsWith('/wasaly-api/')?'/wasaly-api':'';
+async function tick(){try{const r=await fetch(B+'/api/public/trips/'+T);if(r.status>=400){document.getElementById('s').innerHTML='<div class="st">'+I[lang].gone+'</div>';return}
  last=await r.json();draw(last);paint();if(last.ended&&last.status!=='ARRIVED_AT_DESTINATION')return}catch(x){}setTimeout(tick,10000)}
 document.getElementById('lg').onclick=()=>{lang=lang==='ar'?'en':'ar';paint()};paint();tick();
 </script></body></html>"""
 
 
 @public_router.get("/t/{token}", response_class=HTMLResponse)
-async def public_trip_page(token: str):
+@public_router.get("/{store_slug}/t/{token}", response_class=HTMLResponse, include_in_schema=False)  # store name first (C-20261208-13)
+async def public_trip_page(token: str, store_slug: str | None = None):
     safe = "".join(c for c in token if c.isalnum() or c in "-_")
     return HTMLResponse(_PAGE.replace("__TOKEN__", safe))
 

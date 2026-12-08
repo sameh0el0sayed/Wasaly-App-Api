@@ -26,9 +26,12 @@ router = APIRouter(tags=["phoenix-id"])
 
 ROLE_OF = {Role.CUSTOMER: "customer", Role.DRIVER: "driver", Role.ADMIN: "admin", Role.SUPER_ADMIN: "admin"}
 SCOPES = "openid profile phone email offline_access"
-REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/oauthredirect", "web": "https://phoenixsystems.online/wasaly/auth/callback",
-             "admin_web": "https://phoenixsystems.online/wasaly-admin/auth/callback"}
-LOGOUT_REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/logout", "admin_web": "https://phoenixsystems.online/wasaly-admin/"}
+# C-20261208-16: one address, wasaly.phoenixsystems.online (web at /, admin web at /admin/).
+REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/oauthredirect", "web": "https://wasaly.phoenixsystems.online/auth/callback",
+             "admin_web": "https://wasaly.phoenixsystems.online/admin/auth/callback"}
+LOGOUT_REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/logout", "admin_web": "https://wasaly.phoenixsystems.online/admin/"}
+# Old callbacks still accepted until PCC confirms the cutover (web builds already deployed).
+LEGACY_REDIRECTS = {"https://phoenixsystems.online/wasaly/auth/callback", "https://phoenixsystems.online/wasaly-admin/auth/callback"}
 
 
 # ------------------------------------------------------------------ public config for the apps ----------
@@ -119,7 +122,7 @@ async def callback(body: CallbackIn, request: Request, db: AsyncSession = Depend
     """Web apps cannot call the Phoenix ID token endpoint (no CORS): the code is exchanged here, server to server."""
     if not (await pid.cfg())["enabled"]:
         raise HTTPException(403, {"code": "SSO_DISABLED", "message": "Phoenix ID sign-in is not enabled"})
-    if body.redirect_uri not in REDIRECTS.values():
+    if body.redirect_uri not in REDIRECTS.values() and body.redirect_uri not in LEGACY_REDIRECTS:
         raise HTTPException(422, {"code": "BAD_REDIRECT_URI"})
     tok = await _grant({"grant_type": "authorization_code", "code": body.code, "redirect_uri": body.redirect_uri, "code_verifier": body.code_verifier})
     return await _web_login(tok, body.device_id, request, db, nonce=body.nonce)
@@ -166,6 +169,23 @@ async def _create_from_claims(db: AsyncSession, claims: dict, info: dict) -> Use
     return u
 
 
+async def _sync_business_type(db: AsyncSession, sub: str, bt) -> None:
+    """C-20261208-08: the business type chosen in Phoenix ID drives the merchant look; a change there changes Wasaly too."""
+    bt = str(bt or "").strip().lower()
+    if not bt:
+        return
+    from ..models import Merchant
+    from ..services import business_types as BTY
+    try:
+        grp = (await BTY.types()).get(bt, {}).get("group")
+    except HTTPException:
+        grp = None
+    for m in (await db.execute(select(Merchant).where(Merchant.pid_user_id == sub))).scalars():
+        ob = m.onboarding or {}
+        if ob.get("business_type") != bt:
+            m.onboarding = {**ob, "business_type": bt, "family": grp or ob.get("family")}
+
+
 async def _login(access_token: str, device_id, request: Request, db: AsyncSession, expose_token: bool = False) -> dict:
     claims, info = await _claims_and_info(access_token)
     sub = claims["sub"]
@@ -203,6 +223,7 @@ async def _login(access_token: str, device_id, request: Request, db: AsyncSessio
     kyc.apply_claims(user, claims, info)
     from ..services.phoenix360 import attach_pending
     await attach_pending(db, user)  # Phoenix 360: businesses PCC created for this account
+    await _sync_business_type(db, sub, claims.get("business_type") or info.get("business_type"))
     from .corporate import _c, provision_from_claims
     company = await provision_from_claims(db, user, {**info, **claims})
     tokens = await sessions.issue(db, user, device_id, claim=not act)

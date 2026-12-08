@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     location_ttl_seconds: int = 120  # latest driver location in Redis
     location_db_flush_seconds: int = 15  # PostgreSQL gets the latest location at most this often per driver (when Redis is up)
     passkey_rp_id: str = "phoenixsystems.online"  # PASSKEY_RP_ID
-    passkey_origins: str = "https://phoenixsystems.online"  # PASSKEY_ORIGINS, comma list (+ android:apk-key-hash:<base64url sha256>)
+    passkey_origins: str = "https://wasaly.phoenixsystems.online,https://phoenixsystems.online"  # PASSKEY_ORIGINS, comma list (+ android:apk-key-hash:<base64url sha256>)
     db_pool_size: int = 5  # per process: keep (workers x (pool_size + max_overflow)) within the PostgreSQL budget
     db_max_overflow: int = 3
     db_statement_timeout_ms: int = 30000
@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     lockout_minutes: int = 15
     timezone: str = "Asia/Bahrain"
     public_base_url: str = "http://localhost:8000"  # used for Tap redirect/webhook URLs
+    # C-20261208-16: the ONE public address of Wasaly (web at /, API at /api). Every link we hand out uses it.
+    public_url: str = "https://wasaly.phoenixsystems.online"  # PUBLIC_URL
+    root_path: str = ""  # ROOT_PATH: "" on wasaly.phoenixsystems.online (no path prefix)
     firebase_credentials_json: str = ""  # alternative for hosting platforms: the whole service-account JSON as an env value
     firebase_credentials: str = "secrets/firebase-service-account.json"  # path to the Firebase service-account JSON (FCM push). Empty = push disabled
     tap_secret_key: str = ""  # sk_test_... / sk_live_... from your Tap account

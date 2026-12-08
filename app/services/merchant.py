@@ -84,7 +84,28 @@ async def build_delivery(db, md: MerchantDelivery, order: Order | None = None) -
     price = order.customer_total if order.customer_total is not None else None
     return {"id": md.id, "external_ref": md.external_ref, "status": status, "driver": driver,
             "price": f"{price:.{dec}f}" if price is not None else (md.quoted_price or "0.000"), "currency": order.currency,
-            "tracking_url": None, "eta_minutes": order.est_duration_min}
+            "tracking_url": await _tracking_url(db, md, order, status), "eta_minutes": order.est_duration_min}
+
+
+async def _tracking_url(db, md: MerchantDelivery, order: Order, status: str) -> str | None:
+    """Live tracking link with the store name first: https://wasaly.phoenixsystems.online/<store-slug>/t/<token> (C-20261208-13)."""
+    if status not in ("assigned", "picked_up"):
+        return None
+    import secrets
+
+    from ..models import TripShare
+    from .store_slug import ensure_slug, store_url
+    m = await db.get(Merchant, md.merchant_id)
+    if not m:
+        return None
+    if not m.slug:
+        await ensure_slug(db, m)
+    t = (await db.execute(select(TripShare).where(TripShare.order_id == order.id, TripShare.revoked.is_(False)))).scalars().first()
+    if not t:
+        t = TripShare(order_id=order.id, token=secrets.token_urlsafe(24))
+        db.add(t)
+        await db.flush()
+    return store_url(m, "t", t.token)
 
 
 EVENT_OF = {S.ACCEPTED: "driver_assigned", S.DRIVER_ON_THE_WAY: "driver_on_the_way", S.ARRIVED_AT_PICKUP: "arrived_at_pickup", S.IN_PROGRESS: "picked_up",

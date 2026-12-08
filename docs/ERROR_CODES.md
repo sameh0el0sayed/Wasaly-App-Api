@@ -288,3 +288,10 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | PLAN_LIMIT_REACHED | routers/portal.py |
 | CONNECT_NOT_LINKED | routers/connect.py |
 | CONNECT_UNAVAILABLE | routers/connect.py |
+
+## C-20261208-08 / -13
+| Code | Status | Meaning |
+|---|---|---|
+| STORE_NOT_FOUND | 404 | No active store with this slug. |
+| BUSINESS_TYPES_UNAVAILABLE | 503 | PCC business-types catalog unreachable and no cached copy. |
+| NOT_A_BUSINESS | 403 | Menu order/hide is only for a business account. |

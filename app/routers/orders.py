@@ -71,7 +71,7 @@ async def app_config(db: AsyncSession = Depends(get_db)):
             "location_snapshots_enabled": s["location_snapshots_enabled"] == "true",
             "languages": ["ar", "en"], "default_language": "ar",
             "i18n": {"version": int(s["i18n_version"] or 0), "languages": ["ar", "en"], "default": "ar"},
-            "deep_link": {"scheme": "wasaly", "host": "phoenixsystems.online", "path_prefix": "/wasaly-api/r/", "android_package": "com.phoenixsystems.wasaly"},
+            "deep_link": {"scheme": "wasaly", "host": "wasaly.phoenixsystems.online", "path_prefix": "/r/", "android_package": "com.phoenixsystems.wasaly"},
             "role_switch": {"enabled": s["role_switch_enabled"] == "true", "customer_to_driver": s["customer_to_driver_enabled"] == "true"},
             "passkeys": {"enabled": s["passkeys_enabled"] == "true", "rp_id": app_cfg.passkey_rp_id},
             "analytics": {"enabled": s["analytics_enabled"] == "true", "batch_size": 20, "flush_seconds": 30},

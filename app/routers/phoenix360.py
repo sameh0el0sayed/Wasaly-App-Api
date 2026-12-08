@@ -39,6 +39,7 @@ from ..models import (
 )
 from ..security import encrypt, hash_password
 from ..serializers import user_public
+from ..services import business_types as BTY
 from ..services import command
 from ..services import merchant as M
 from ..services import phoenix360 as P
@@ -53,6 +54,60 @@ CHANNELS = ("email", "sms", "whatsapp")
 
 def err(status: int, code: str, message: str, **extra):
     raise HTTPException(status, {"code": code, "message": message, **extra})
+
+
+# ---------------------------------------------------------------- store pages (C-20261208-13) ----------
+@public_router.get("/stores/{slug}")
+async def public_store(slug: str, db: AsyncSession = Depends(get_db)):
+    """Public store card for https://wasaly.phoenixsystems.online/<store-slug>. An old slug answers redirect_to (printed QR codes)."""
+    from ..services import store_slug as SS
+    m, old = await SS.find(db, slug)
+    if not m or not m.is_active:
+        err(404, "STORE_NOT_FOUND", "Store not found.")
+    ob = m.onboarding or {}
+    bt = ob.get("business_type")
+    return {"slug": m.slug, "redirect_to": m.slug if old else None, "url": SS.store_url(m), "name": m.name,
+            "name_ar": (ob.get("values") or {}).get("business_name_ar"), "logo_url": ob.get("logo_url") or (ob.get("values") or {}).get("logo_url"),
+            "business_type": bt, "experience": BTY.experience(bt, ob.get("family"))}
+
+
+@public_router.get("/business-types")
+async def public_business_types():
+    """Copy of the ONE PCC catalog (C-20261208-08)."""
+    return await BTY.catalog()
+
+
+@router.get("/merchant/experience")
+async def merchant_experience(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """How the merchant/partner side looks for this business type (colors, icon, terms, menu order, type features) + the client's name/logo."""
+    ref = await P.tenant_ref_for(db, user)
+    m = await db.get(Merchant, ref[4:]) if ref.startswith("biz_") else None
+    ob = (m.onboarding or {}) if m else {}
+    bt = ob.get("business_type")
+    hidden = ob.get("menu_hidden") or []
+    order = ob.get("menu_order") or []
+    exp = BTY.experience(bt, ob.get("family"))
+    menu = [k for k in order if k in exp["menu"]] + [k for k in exp["menu"] if k not in order]
+    exp["menu"] = [k for k in menu if k not in hidden]
+    return {**exp, "tenant_id": ref, "business": {"name": m.name, "name_ar": (ob.get("values") or {}).get("business_name_ar"),
+            "logo_url": ob.get("logo_url") or (ob.get("values") or {}).get("logo_url")} if m else None}
+
+
+class MenuIn(BaseModel):
+    order: list[str] = Field(default_factory=list, max_length=30)
+    hidden: list[str] = Field(default_factory=list, max_length=30)
+
+
+@router.put("/merchant/experience/menu")
+async def merchant_menu(body: MenuIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """The owner reorders or hides menu items (C-20261208-08)."""
+    ref = await P.tenant_ref_for(db, user)
+    m = await db.get(Merchant, ref[4:]) if ref.startswith("biz_") else None
+    if not m:
+        err(403, "NOT_A_BUSINESS", "Only a business account can change its menu.")
+    m.onboarding = {**(m.onboarding or {}), "menu_order": body.order, "menu_hidden": body.hidden}
+    await db.commit()
+    return await merchant_experience(user, db)
 
 
 # ---------------------------------------------------------------- company (C-20261207-26) ----------
@@ -158,7 +213,7 @@ def unsubscribe_sig(uid: int, channel: str) -> str:
 
 def unsubscribe_url(uid: int, channel: str) -> str:
     """One-click link for marketing e-mails (also used as the List-Unsubscribe header)."""
-    return f"{settings.public_base_url.rstrip('/')}/api/public/unsubscribe?u={uid}&c={channel}&s={unsubscribe_sig(uid, channel)}"
+    return f"{settings.public_url.rstrip('/')}/api/public/unsubscribe?u={uid}&c={channel}&s={unsubscribe_sig(uid, channel)}"
 
 
 async def opt_out(db, uid: int, channel: str, source: str) -> None:
@@ -193,7 +248,7 @@ async def request_export(user: User = Depends(current_user), db: AsyncSession = 
     exp = utcnow() + timedelta(hours=24)
     db.add(DataExport(user_id=user.id, token_hash=hashlib.sha256(raw.encode()).hexdigest(), expires_at=exp))
     await db.commit()
-    return {"url": f"{settings.public_base_url.rstrip('/')}/api/public/export/{raw}", "expires_at": exp.isoformat(), "format": "json"}
+    return {"url": f"{settings.public_url.rstrip('/')}/api/public/export/{raw}", "expires_at": exp.isoformat(), "format": "json"}
 
 
 @public_router.get("/export/{token}")
@@ -277,7 +332,19 @@ def _spec(items: list[TenantEntitlement], key: str | None):
 async def my_store(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     ref = await P.tenant_ref_for(db, user)
     items = await P.owned(db, ref)
-    return {"tenant_id": ref, "account_url": P.ACCOUNT_URL, "store_url": P.STORE_URL,
+    page = None
+    if ref.startswith("biz_"):
+        from ..services import store_slug as SS
+        m = await db.get(Merchant, ref[4:])
+        if m:
+            if not m.slug:
+                await SS.ensure_slug(db, m)
+                await db.commit()
+            ob = m.onboarding or {}
+            page = {"url": SS.store_url(m), "slug": m.slug, "name": m.name, "name_ar": (ob.get("values") or {}).get("business_name_ar"),
+                    "logo_url": ob.get("logo_url") or (ob.get("values") or {}).get("logo_url")}
+    return {"tenant_id": ref, "account_url": P.ACCOUNT_URL, "store_url": P.STORE_URL, "public_page": page,
+            "public_url": page["url"] if page else settings.public_url,
             "owned": [{"key": i.item_key, "kind": i.kind, "spec": i.spec} for i in items],
             "theme_key": user.theme_key, "qr_key": user.qr_key, "theme_spec": _spec(items, user.theme_key), "qr_spec": _spec(items, user.qr_key)}
 
@@ -303,28 +370,13 @@ async def store_selection(body: SelectionIn, user: User = Depends(current_user),
 # ---------------------------------------------------------------- PCC: onboarding (C-20261203-02 B, -06 3e) ----------
 COUNTRIES = {"BH": "BHD", "SA": "SAR", "AE": "AED", "KW": "KWD", "QA": "QAR", "OM": "OMR", "EG": "EGP"}
 ID_CARD = {"BH": "CPR", "SA": "National ID / Iqama", "AE": "Emirates ID", "KW": "Civil ID", "QA": "QID", "OM": "Resident card", "EG": "National ID"}
-# Full list, no "other" (C-20261203-11). family drives the Wasaly merchant kind and screens.
-BUSINESS_TYPES = [(v, lbl, fam) for fam, items in {
-    "food": [("restaurant", "Restaurant"), ("cafe", "Cafe"), ("cloud_kitchen", "Cloud kitchen"), ("bakery", "Bakery"), ("sweets", "Sweets"),
-             ("juice_bar", "Juice bar"), ("catering", "Catering")],
-    "grocery": [("grocery", "Grocery"), ("supermarket", "Supermarket"), ("butcher", "Butcher"), ("fish_market", "Fish market"),
-                ("vegetables", "Fruits and vegetables"), ("water_gas", "Water and gas delivery")],
-    "retail": [("retail", "Retail shop"), ("electronics", "Electronics"), ("mobile_shop", "Mobile shop"), ("flowers", "Flowers"),
-               ("perfumes", "Perfumes"), ("abayas", "Abayas"), ("fashion", "Fashion"), ("gifts", "Gifts"), ("books_stationery", "Books and stationery"),
-               ("pet_shop", "Pet shop"), ("furniture", "Furniture"), ("hardware", "Hardware")],
-    "health": [("pharmacy", "Pharmacy"), ("clinic", "Clinic"), ("dental", "Dental clinic"), ("optics", "Optics"), ("laboratory", "Laboratory")],
-    "beauty": [("salon", "Salon"), ("barber", "Barber"), ("spa", "Spa")],
-    "services": [("laundry", "Laundry"), ("tailoring", "Tailoring"), ("car_wash", "Car wash"), ("workshop", "Workshop"), ("printing", "Printing")],
-    "ecommerce": [("online_store", "Online store")],
-    "logistics": [("courier", "Courier"), ("shipping", "Shipping company"), ("aggregator", "Delivery aggregator")],
-    "corporate": [("company_staff_trips", "Company (staff trips)")],
-}.items() for v, lbl in items]
-BT = {v: fam for v, _, fam in BUSINESS_TYPES}
+# Business types: PCC catalog only (C-20261208-08), see services/business_types.py.
 
 
-def _schema(country: str) -> dict:
+async def _schema(country: str) -> dict:
     c = country.upper() if country and country.upper() in COUNTRIES else "BH"
-    bt = {"key": "business_type", "required": True, "options": [{"value": v, "label": lbl, "family": fam} for v, lbl, fam in BUSINESS_TYPES]}
+    bt = {"key": "business_type", "required": True, "source": BTY.CATALOG_URL,
+          "options": [{"value": k, "label": t.get("en"), "label_ar": t.get("ar"), "family": t["group"]} for k, t in (await BTY.types()).items()]}
     return {
         "system": "wasaly", "country": c, "currency": COUNTRIES[c], "countries": [{"code": k, "currency": v} for k, v in COUNTRIES.items()],
         "account_types": ["company", "individual"],
@@ -351,13 +403,13 @@ FEATURES = [
 
 @control_router.get("/onboarding/schema")
 async def onboarding_schema(country: str = "BH"):
-    return _schema(country)
+    return await _schema(country)
 
 
 @control_router.get("/onboarding/features")
 async def onboarding_features(business_type: str | None = None, country: str = "BH"):
-    items = FEATURES if BT.get(business_type or "") != "corporate" else [f for f in FEATURES if f["key"] == "corporate_rides"]
-    return {"business_type": business_type, "country": country.upper(), "items": items}
+    return {"business_type": business_type, "country": country.upper(), "items": FEATURES,
+            "experience": BTY.experience(business_type, (await BTY.types()).get(business_type or "", {}).get("group"))}
 
 
 async def _merchant(db, tid: str) -> Merchant:
@@ -393,7 +445,8 @@ async def onboarding_tenant(request: Request, a: User = Depends(actor_dep), db: 
     if len(name) < 2:
         err(422, "FIELD_REQUIRED", "values.business_name (or full_name) is required.", field="values.business_name")
     btype = str(vals.get("business_type") or "").strip().lower()
-    if btype not in BT:
+    bts = await BTY.types()
+    if btype not in bts:
         err(422, "BUSINESS_TYPE_REQUIRED", "Choose a supported business type.", field="business_type")
     country = str(b.get("country") or vals.get("country") or "BH").upper()
     if country not in COUNTRIES:
@@ -412,16 +465,18 @@ async def onboarding_tenant(request: Request, a: User = Depends(actor_dep), db: 
         free_days = int(o.get("launch_free_days") or 0)
     except ValueError:
         free_days = 0
-    mkind = {"shipping": "SHIPPING", "aggregator": "AGGREGATOR"}.get(btype, "MERCHANT")
+    mkind = {"transport": "SHIPPING", "delivery": "AGGREGATOR"}.get(btype, "MERCHANT")
     m = Merchant(id=mid, name=name[:120], phone=(str(vals.get("phone") or vals.get("owner_phone") or login.get("phone") or "")[:32] or None), user_id=hidden.id,
                  api_key_hash=M.hash_key("wk_live_" + secrets.token_urlsafe(32)), signing_secret_encrypted=encrypt(secrets.token_urlsafe(32)),
                  created_by=a.id, kind=mkind, pid_user_id=pid, account_type=kind, is_active=False,
                  trial_ends_at=utcnow() + timedelta(days=free_days) if free_days > 0 else None,
                  onboarding={"values": vals, "billing": b.get("billing"), "features": b.get("features"), "login_identifier": login,
-                             "business_type": btype, "family": BT[btype], "country": country, "currency": currency,
+                             "business_type": btype, "family": bts[btype]["group"], "country": country, "currency": currency,
                              "phoenix_plan": b.get("phoenix_plan"), "feature_prices": b.get("feature_prices")})
     db.add(m)
     await db.flush()
+    from ..services.store_slug import ensure_slug
+    await ensure_slug(db, m)
     owner = (await db.execute(select(User).where(User.phoenix_sub == pid))).scalar_one_or_none()
     if owner:
         db.add(MerchantMember(merchant_id=mid, user_id=owner.id, role="OWNER", is_active=True))

@@ -165,6 +165,13 @@ async def lifespan(app: FastAPI):
         await seed_catalog()
     except Exception:  # noqa: BLE001 - tables may not exist yet during a first migration
         log.exception("catalog seed skipped")
+    try:  # C-20261208-13: every store gets its slug (cheap; only merchants without one)
+        from .database import SessionLocal
+        from .services.store_slug import backfill
+        async with SessionLocal() as _db:
+            await backfill(_db)
+    except Exception:  # noqa: BLE001
+        log.exception("store slug backfill skipped")
     tasks = []
     if settings.run_background_tasks:
         log.info("Background tasks enabled; AI review interval_seconds=%s", settings.ai_review_interval_seconds)
@@ -202,7 +209,7 @@ def _version() -> str:
 
 
 APP_VERSION = _version()
-app = FastAPI(title="Bahrain Transport & Delivery API", version=APP_VERSION, lifespan=lifespan, root_path="/wasaly-api",
+app = FastAPI(title="Bahrain Transport & Delivery API", version=APP_VERSION, lifespan=lifespan, root_path=settings.root_path,
               description="Backend for customer app, driver app and admin dashboard. New registrations use WhatsApp reverse-OTP; the backend does not send OTP messages. Driver LIVE mode shares location only with consent. "
                           "All prices, times and permissions are enforced server-side.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
