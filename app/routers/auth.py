@@ -38,6 +38,12 @@ from ..services.files import assert_owned
 from ..services.ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["auth"])
+
+
+async def _classic_gate() -> None:
+    """C-20261209-27: phone + password / registration / reset only while PCC allows emergency sign-in."""
+    from .emergency_login import require_allowed
+    await require_allowed()
 whatsapp_webhook_router = APIRouter(prefix="/webhooks", tags=["WhatsApp"])
 WHATSAPP_OTP_TTL_SECONDS = 180
 WHATSAPP_MAX_ATTEMPTS = 5
@@ -245,7 +251,7 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_db))
     return {"ok": True}
 
 
-@router.post("/auth/register", status_code=201, dependencies=[Depends(limit("register", 10, 3600))])
+@router.post("/auth/register", status_code=201, dependencies=[Depends(limit("register", 10, 3600)), Depends(_classic_gate)])
 async def register(body: RegisterIn, db: AsyncSession = Depends(get_db), lang: str = Depends(request_lang)):
     """Creates a pending account. WhatsApp reverse-OTP is enforced only when whatsapp_verification_required=true (default false)."""
     verification = None
@@ -326,7 +332,7 @@ async def register(body: RegisterIn, db: AsyncSession = Depends(get_db), lang: s
             "message": localize("Phone number verified. Your account is now under admin review", user.language)}
 
 
-@router.post("/auth/login", dependencies=[Depends(limit("login", 20, 300))])
+@router.post("/auth/login", dependencies=[Depends(limit("login", 20, 300)), Depends(_classic_gate)])
 async def login(body: LoginIn, request: Request, db: AsyncSession = Depends(get_db)):
     user = (await db.execute(select(User).where(User.phone == body.phone))).scalar_one_or_none()
     ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else None))
@@ -423,7 +429,7 @@ async def change_password(body: ChangePasswordIn, user: User = Depends(current_u
     return {"access_token": create_access_token(user.id, user.token_version, did=user.active_device_id), "token_type": "bearer"}
 
 
-@router.post("/auth/forgot-password", status_code=202, dependencies=[Depends(limit("forgot", 5, 3600))])
+@router.post("/auth/forgot-password", status_code=202, dependencies=[Depends(limit("forgot", 5, 3600)), Depends(_classic_gate)])
 async def forgot_password(body: ForgotPasswordIn, db: AsyncSession = Depends(get_db), lang: str = Depends(request_lang)):
     """No OTP: creates a reset request that an admin handles (POST /api/admin/users/{id}/reset-password)."""
     user = (await db.execute(select(User).where(User.phone == body.phone))).scalar_one_or_none()

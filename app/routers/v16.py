@@ -17,6 +17,12 @@ from ..services import cache, settings_service
 from ..services.notifications import notify
 
 router = APIRouter(prefix="/api", tags=["v16-passkeys"])
+
+
+async def _classic_gate() -> None:
+    """C-20261209-27: Face ID / passkey happens at Phoenix ID; local passkey sign-in is emergency only."""
+    from .emergency_login import require_allowed
+    await require_allowed()
 CHALLENGE_TTL = 300
 _mem: dict[str, tuple[float, dict]] = {}
 _hits: dict[str, list[float]] = {}
@@ -126,7 +132,7 @@ async def register_verify(body: RegisterVerifyIn, user: User = Depends(current_u
 
 
 # ---------------- login (public) ----------------
-@router.post("/auth/passkey/login/options")
+@router.post("/auth/passkey/login/options", dependencies=[Depends(_classic_gate)])
 async def login_options(request: Request, db: AsyncSession = Depends(get_db)):
     await _enabled(db)
     _limit(request)
@@ -137,7 +143,7 @@ async def login_options(request: Request, db: AsyncSession = Depends(get_db)):
     return {"challenge_id": cid, "options": json.loads(wa.options_to_json(opts))}
 
 
-@router.post("/auth/passkey/login/verify")
+@router.post("/auth/passkey/login/verify", dependencies=[Depends(_classic_gate)])
 async def login_verify(body: LoginVerifyIn, request: Request, db: AsyncSession = Depends(get_db)):
     await _enabled(db)
     _limit(request)

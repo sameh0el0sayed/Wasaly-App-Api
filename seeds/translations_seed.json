@@ -13878,5 +13878,15 @@
   "key": "err.PROMO_NOT_FOUND",
   "ar": "لم يتم العثور على العرض.",
   "en": "Promo not found."
+ },
+ {
+  "key": "v70.login.emergency",
+  "ar": "الدخول في حالات الطوارئ",
+  "en": "Emergency sign-in"
+ },
+ {
+  "key": "err.CLASSIC_LOGIN_DISABLED",
+  "ar": "سجّل الدخول عبر Phoenix ID.",
+  "en": "Sign in with Phoenix ID."
  }
 ]

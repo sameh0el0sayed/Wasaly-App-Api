@@ -298,3 +298,4 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | ADDON_REQUIRED | 402 | Merchant promos need the Phoenix 360 add-on promo_sheet. |
 | INVALID_DATES | 422 | Promo end is not after its start. |
 | PROMO_NOT_FOUND | 404 | No such promo for this merchant. |
+| CLASSIC_LOGIN_DISABLED | 403 | Phone/password, registration, reset and local passkey sign-in are off; Phoenix ID only (emergency page while PCC allows). |
