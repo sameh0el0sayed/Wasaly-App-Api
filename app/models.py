@@ -1394,3 +1394,26 @@ class SanadLink(Base):
     data: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # areas, working hours, verification flags, text places
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class MerchantPromo(Base):
+    """A merchant's own promo sheet for its own customers (C-20261209-18, paid add-on promo_sheet)."""
+    __tablename__ = "merchant_promos"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10), default="discount")  # discount | ad | update
+    title_en: Mapped[str] = mapped_column(String(120))
+    title_ar: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    headline_en: Mapped[str] = mapped_column(String(120))
+    headline_ar: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    summary_en: Mapped[str] = mapped_column(String(160))
+    summary_ar: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    facts: Mapped[list | None] = mapped_column(JSON, nullable=True)  # max 4: {label_en, label_ar, value}
+    cta_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    cta_ar: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    cta_link: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    color: Mapped[str | None] = mapped_column(String(9), nullable=True)
+    starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    ends_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

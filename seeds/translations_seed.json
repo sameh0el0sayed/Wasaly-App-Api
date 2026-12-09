@@ -13733,5 +13733,150 @@
   "key": "v70.nd.skip",
   "ar": "تخطي",
   "en": "Skip"
+ },
+ {
+  "key": "v70.promo.days_left",
+  "ar": "متبقٍ {0} أيام",
+  "en": "{0} days left"
+ },
+ {
+  "key": "v70.promo.tab",
+  "ar": "العروض",
+  "en": "Promos"
+ },
+ {
+  "key": "v70.promo.locked",
+  "ar": "أنشئ عروضك الخاصة لعملائك عبر إضافة ورقة العروض.",
+  "en": "Create your own promos for your customers with the Promo sheet add-on."
+ },
+ {
+  "key": "v70.promo.get_it",
+  "ar": "احصل عليها - {0} د.ب",
+  "en": "Get it - {0} BHD"
+ },
+ {
+  "key": "v70.promo.empty",
+  "ar": "لا توجد عروض بعد.",
+  "en": "No promos yet."
+ },
+ {
+  "key": "v70.promo.title",
+  "ar": "عرض",
+  "en": "Promo"
+ },
+ {
+  "key": "v70.promo.save",
+  "ar": "حفظ",
+  "en": "Save"
+ },
+ {
+  "key": "v70.promo.facts",
+  "ar": "التفاصيل (حتى 4)",
+  "en": "Facts (up to 4)"
+ },
+ {
+  "key": "v70.promo.start",
+  "ar": "البداية",
+  "en": "Start"
+ },
+ {
+  "key": "v70.promo.end",
+  "ar": "النهاية",
+  "en": "End"
+ },
+ {
+  "key": "v70.promo.kind.discount",
+  "ar": "خصم",
+  "en": "Discount"
+ },
+ {
+  "key": "v70.promo.kind.ad",
+  "ar": "إعلان",
+  "en": "Ad"
+ },
+ {
+  "key": "v70.promo.kind.update",
+  "ar": "تحديث",
+  "en": "Update"
+ },
+ {
+  "key": "v70.promo.f.title_en",
+  "ar": "العنوان (إنجليزي)",
+  "en": "Title (English)"
+ },
+ {
+  "key": "v70.promo.f.title_ar",
+  "ar": "العنوان (عربي)",
+  "en": "Title (Arabic)"
+ },
+ {
+  "key": "v70.promo.f.headline_en",
+  "ar": "العنوان الرئيسي (إنجليزي)",
+  "en": "Headline (English)"
+ },
+ {
+  "key": "v70.promo.f.headline_ar",
+  "ar": "العنوان الرئيسي (عربي)",
+  "en": "Headline (Arabic)"
+ },
+ {
+  "key": "v70.promo.f.summary_en",
+  "ar": "نص الشريط (إنجليزي)",
+  "en": "Bar text (English)"
+ },
+ {
+  "key": "v70.promo.f.summary_ar",
+  "ar": "نص الشريط (عربي)",
+  "en": "Bar text (Arabic)"
+ },
+ {
+  "key": "v70.promo.f.cta_en",
+  "ar": "الزر (إنجليزي)",
+  "en": "Button (English)"
+ },
+ {
+  "key": "v70.promo.f.cta_ar",
+  "ar": "الزر (عربي)",
+  "en": "Button (Arabic)"
+ },
+ {
+  "key": "v70.promo.f.cta_link",
+  "ar": "رابط الزر",
+  "en": "Button link"
+ },
+ {
+  "key": "v70.promo.f.color",
+  "ar": "اللون (#RRGGBB)",
+  "en": "Color (#RRGGBB)"
+ },
+ {
+  "key": "v70.promo.f.label_en",
+  "ar": "الوصف (EN)",
+  "en": "Label (EN)"
+ },
+ {
+  "key": "v70.promo.f.label_ar",
+  "ar": "الوصف (AR)",
+  "en": "Label (AR)"
+ },
+ {
+  "key": "v70.promo.f.value",
+  "ar": "القيمة",
+  "en": "Value"
+ },
+ {
+  "key": "err.ADDON_REQUIRED",
+  "ar": "تتطلب هذه الميزة إضافة ورقة العروض.",
+  "en": "The Promo sheet add-on is required."
+ },
+ {
+  "key": "err.INVALID_DATES",
+  "ar": "يجب أن تكون النهاية بعد البداية.",
+  "en": "The end must be after the start."
+ },
+ {
+  "key": "err.PROMO_NOT_FOUND",
+  "ar": "لم يتم العثور على العرض.",
+  "en": "Promo not found."
  }
 ]

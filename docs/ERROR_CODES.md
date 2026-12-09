@@ -295,3 +295,6 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | STORE_NOT_FOUND | 404 | No active store with this slug. |
 | BUSINESS_TYPES_UNAVAILABLE | 503 | PCC business-types catalog unreachable and no cached copy. |
 | NOT_A_BUSINESS | 403 | Menu order/hide is only for a business account. |
+| ADDON_REQUIRED | 402 | Merchant promos need the Phoenix 360 add-on promo_sheet. |
+| INVALID_DATES | 422 | Promo end is not after its start. |
+| PROMO_NOT_FOUND | 404 | No such promo for this merchant. |
