@@ -41,3 +41,6 @@ These rules can only be changed by the owner through PCC.
 - A security fix or a very urgent update goes live the moment it is pushed: put [urgent], [security] or [hotfix] in the commit title (or a line "Deploy: urgent" in the message). PCC deploys it at once and stops a running deploy of the same system.
 - Use it ONLY for: security holes, data loss or leaks; payments or login broken, or stopping wrong/duplicate charges or payouts; the system down for customers, or a runaway loop/job flooding messages, the database, the server or the logs; a live announcement, ad or offer customers see with nothing behind it yet (fix or hide it now).
 - Normal work, UI, features and refactors are pushed without the tag.
+
+## Root fixes, not patches (C-20261209-03)
+- Every problem is solved at the root: find the cause, fix it, add a self-watch that detects it coming back, add automatic recovery, and send PCC an alert event (`command.emit`) when it happens. A workaround alone is not a fix. Report the cause and what now watches it.

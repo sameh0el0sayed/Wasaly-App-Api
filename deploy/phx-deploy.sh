@@ -55,6 +55,13 @@ git reset --hard FETCH_HEAD >/dev/null
 echo "1.6.$(git rev-list --count HEAD)" > VERSION   # same scheme as the workflow (+1 per commit)
 echo "source: $(git rev-parse --short HEAD) version $(cat VERSION)"
 step "source $(git rev-parse --short HEAD) version $(cat VERSION)"
+# C-20261209-03 root fix: PCC may run a stale copy of this plugin (cause of the 2026-12-08 "step: command not found" failure).
+# Self-watch: compare the running copy with the repo version. Recovery: re-run the repo version once. Alert: phx-step WARN line in the PCC deploy log.
+SELF=$(readlink -f "${BASH_SOURCE[0]}")
+if [ -z "${PHX_SELF_SYNCED:-}" ] && [ -f "$DIR/deploy/phx-deploy.sh" ] && ! cmp -s "$SELF" "$DIR/deploy/phx-deploy.sh"; then
+  step "WARN plugin copy $SELF differs from the repo - re-running the repo version (refresh the copy)"
+  PHX_SELF_SYNCED=1 exec bash "$DIR/deploy/phx-deploy.sh" "$@"
+fi
 
 # 2) backup first (keep last 14); any failure stops the deploy
 step "backup started"
