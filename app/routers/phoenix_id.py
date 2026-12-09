@@ -26,12 +26,12 @@ router = APIRouter(tags=["phoenix-id"])
 
 ROLE_OF = {Role.CUSTOMER: "customer", Role.DRIVER: "driver", Role.ADMIN: "admin", Role.SUPER_ADMIN: "admin"}
 SCOPES = "openid profile phone email offline_access"
-# C-20261208-16: one address, wasaly.phoenixsystems.online (web at /, admin web at /admin/).
+# C-20261208-16: one address, wasaly.phoenixsystems.online (web at /, admin web at /app/).
 REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/oauthredirect", "web": "https://wasaly.phoenixsystems.online/auth/callback",
-             "admin_web": "https://wasaly.phoenixsystems.online/admin/auth/callback"}
-LOGOUT_REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/logout", "admin_web": "https://wasaly.phoenixsystems.online/admin/"}
+             "admin_web": "https://wasaly.phoenixsystems.online/app/auth/callback"}
+LOGOUT_REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/logout", "admin_web": "https://wasaly.phoenixsystems.online/app/"}
 # Old callbacks still accepted until PCC confirms the cutover (web builds already deployed).
-LEGACY_REDIRECTS = {"https://phoenixsystems.online/wasaly/auth/callback", "https://phoenixsystems.online/wasaly-admin/auth/callback"}
+LEGACY_REDIRECTS = {"https://wasaly.phoenixsystems.online/admin/auth/callback", "https://phoenixsystems.online/wasaly/auth/callback", "https://phoenixsystems.online/wasaly-admin/auth/callback"}
 
 
 # ------------------------------------------------------------------ public config for the apps ----------

@@ -102,7 +102,7 @@ async def emergency_submit(request: Request, phone: str = Form(...), password: s
     for k in [k for k, (t, _) in _codes.items() if now - t > 60]:
         _codes.pop(k, None)
     _codes[code] = (now, data)
-    return RedirectResponse(f"{settings.public_url.rstrip('/')}/admin/auth/emergency-done?code={code}", status_code=303)
+    return RedirectResponse(f"{settings.public_url.rstrip('/')}/app/auth/emergency-done?code={code}", status_code=303)
 
 
 class ExchangeIn(BaseModel):
