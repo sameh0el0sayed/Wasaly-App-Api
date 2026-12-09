@@ -13718,5 +13718,20 @@
   "key": "err.NOT_A_BUSINESS",
   "ar": "يمكن لحساب النشاط التجاري فقط تعديل قائمته.",
   "en": "Only a business account can change its menu."
+ },
+ {
+  "key": "v70.nd.line_en",
+  "ar": "Happy {0}",
+  "en": "Happy {0}"
+ },
+ {
+  "key": "v70.nd.line_ar",
+  "ar": "كل عام وأنتم بخير بمناسبة {0}",
+  "en": "كل عام وأنتم بخير بمناسبة {0}"
+ },
+ {
+  "key": "v70.nd.skip",
+  "ar": "تخطي",
+  "en": "Skip"
  }
 ]

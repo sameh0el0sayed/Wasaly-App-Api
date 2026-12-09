@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import settings
 from ..constants import AccountStatus, Role
 from ..database import get_db
-from ..deps import current_user
+from ..deps import current_user, optional_user
 from ..models import (
     Complaint,
     Consent,
@@ -54,6 +54,15 @@ CHANNELS = ("email", "sms", "whatsapp")
 
 def err(status: int, code: str, message: str, **extra):
     raise HTTPException(status, {"code": code, "message": message, **extra})
+
+
+# ---------------------------------------------------------------- national days (C-20261209-09) ----------
+@public_router.get("/national-day")
+async def national_day(region: str | None = None, user: User | None = Depends(optional_user)):
+    """Is the user's country celebrating now? Country = phone number prefix, else the device region (?region=BH)."""
+    from ..services import national_day as ND
+    cc = ND.country_of_phone(user.phone if user else None) or (region or "")[:2]
+    return await ND.current(cc)
 
 
 # ---------------------------------------------------------------- store pages (C-20261208-13) ----------
