@@ -52,6 +52,7 @@ class UTCDateTime(TypeDecorator):
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vip_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # Wasaly VIP customer subscription (C-20261211-11)
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)  # NULL after anonymization
     cpr_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -1418,4 +1419,24 @@ class MerchantPromo(Base):
     color: Mapped[str | None] = mapped_column(String(9), nullable=True)
     starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
     ends_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class VipCustomerPayment(Base):
+    """Wasaly VIP customer subscription payment (C-20261211-11): Phoenix Pay link confirmed by PCC, ref vipc:<id>."""
+    __tablename__ = "vip_customer_payments"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    plan_key: Mapped[str] = mapped_column(String(24))
+    months: Mapped[int] = mapped_column(Integer)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    total: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    currency: Mapped[str] = mapped_column(String(3), default="BHD")
+    link_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    payment_link: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), index=True)  # requested | paid | expired
+    paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

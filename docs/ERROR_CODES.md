@@ -299,3 +299,6 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | INVALID_DATES | 422 | Promo end is not after its start. |
 | PROMO_NOT_FOUND | 404 | No such promo for this merchant. |
 | CLASSIC_LOGIN_DISABLED | 403 | Phone/password, registration, reset and local passkey sign-in are off; Phoenix ID only (emergency page while PCC allows). |
+| VIP_CUSTOMER_DISABLED | 409 | VIP customer subscription switched off (vip_customer_enabled). |
+| TRIAL_NO_REAL_MONEY | 423 | Trial mode: money paths refused. |
+| INVALID_UNTIL | 422 | Mode end date is not ISO 8601. |

@@ -13888,5 +13888,120 @@
   "key": "err.CLASSIC_LOGIN_DISABLED",
   "ar": "سجّل الدخول عبر Phoenix ID.",
   "en": "Sign in with Phoenix ID."
+ },
+ {
+  "key": "v70.phoenix360",
+  "ar": "Phoenix 360",
+  "en": "Phoenix 360"
+ },
+ {
+  "key": "v70.mode.trial_banner",
+  "ar": "وضع التجربة: بيانات تجريبية فقط ولا مدفوعات حقيقية",
+  "en": "Trial mode: test data only, no real payments"
+ },
+ {
+  "key": "v70.vipc.active_until",
+  "ar": "عضو VIP حتى {0}",
+  "en": "VIP member until {0}"
+ },
+ {
+  "key": "v70.vipc.not_active",
+  "ar": "اشترك في عضوية Wasaly VIP",
+  "en": "Become a Wasaly VIP member"
+ },
+ {
+  "key": "v70.vipc.benefits",
+  "ar": "المزايا",
+  "en": "Benefits"
+ },
+ {
+  "key": "v70.vipc.note",
+  "ar": "العضوية منفصلة عن سعر الرحلة: تُدفع كل رحلة VIP كاملة.",
+  "en": "The membership is separate from the trip price: every VIP trip is paid in full."
+ },
+ {
+  "key": "v70.vipc.months",
+  "ar": "{0} شهر",
+  "en": "{0} month(s)"
+ },
+ {
+  "key": "v70.vipc.subscribe",
+  "ar": "اشترك",
+  "en": "Subscribe"
+ },
+ {
+  "key": "v70.vipc.b.priority_matching",
+  "ar": "أولوية الربط بأقرب سائق VIP",
+  "en": "Priority matching to the nearest VIP driver"
+ },
+ {
+  "key": "v70.vipc.b.scheduled_vip",
+  "ar": "حجز رحلات VIP مسبقًا",
+  "en": "Book VIP trips ahead"
+ },
+ {
+  "key": "v70.vipc.b.free_cancellation",
+  "ar": "إلغاء مجاني قبل وصول السائق",
+  "en": "Free cancellation before the driver arrives"
+ },
+ {
+  "key": "v70.vipc.b.vip_badge",
+  "ar": "شارة VIP في التطبيق",
+  "en": "VIP badge in the app"
+ },
+ {
+  "key": "err.VIP_CUSTOMER_DISABLED",
+  "ar": "اشتراك عملاء VIP غير متاح حاليًا.",
+  "en": "The VIP customer subscription is not available."
+ },
+ {
+  "key": "err.TRIAL_NO_REAL_MONEY",
+  "ar": "وضع التجربة: لا مدفوعات حقيقية.",
+  "en": "Trial mode: no real payments."
+ },
+ {
+  "key": "err.INVALID_UNTIL",
+  "ar": "يجب أن يكون تاريخ الانتهاء بصيغة ISO 8601.",
+  "en": "until must be an ISO 8601 date-time."
+ },
+ {
+  "key": "v70.code.title",
+  "ar": "استخدم الكود {0}",
+  "en": "Use code {0}"
+ },
+ {
+  "key": "v70.code.headline",
+  "ar": "خصم {1}%",
+  "en": "{1}% off"
+ },
+ {
+  "key": "v70.code.summary",
+  "ar": "خصم {1}% على رحلتك بالكود {0}",
+  "en": "{1}% off your trip with code {0}"
+ },
+ {
+  "key": "v70.code.cta",
+  "ar": "احجز بهذا الكود",
+  "en": "Book with this code"
+ },
+ {
+  "key": "v70.code.f.discount",
+  "ar": "الخصم",
+  "en": "Discount"
+ },
+ {
+  "key": "v70.code.f.code",
+  "ar": "الكود",
+  "en": "Code"
+ },
+ {
+  "key": "v70.code.f.min",
+  "ar": "الحد الأدنى",
+  "en": "Minimum order"
+ },
+ {
+  "key": "v70.code.f.until",
+  "ar": "صالح حتى",
+  "en": "Valid until"
  }
 ]

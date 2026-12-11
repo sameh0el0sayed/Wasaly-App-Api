@@ -79,6 +79,11 @@ DEFAULTS = {
     "support_phone": "",
     "support_whatsapp": "",
     "support_email": "",
+    "system_mode_until": "",
+    # Wasaly VIP customer subscription (C-20261211-11), editable from PCC
+    "vip_customer_enabled": "true",
+    "vip_customer_plans": '[{"key": "vip_customer_1m", "months": 1, "price": "9.900"}, {"key": "vip_customer_3m", "months": 3, "price": "24.900"}]',
+    "vip_customer_benefits": '["priority_matching", "scheduled_vip", "free_cancellation", "vip_badge"]',  # ISO UTC end date of the current mode ("" = none), C-20261211-13
     "system_mode": "normal",  # PCC control deck: normal | stopped | maintenance | payments_frozen | emergency
     "maintenance_mode": "false",  # true = new orders are refused with 503 MAINTENANCE_MODE
     "maintenance_message": "",
@@ -114,7 +119,7 @@ DEFAULTS = {
     "scheduled_min_minutes_ahead": "30",
     "scheduled_max_days_ahead": "7",
     "scheduled_dispatch_minutes_before": "20",
-    "vehicle_classes": '[{"code": "STANDARD", "name_ar": "عادية", "name_en": "Standard", "seats": 4, "price_factor": 1.0, "enabled": true, "icon": "car"}, {"code": "FAMILY", "name_ar": "عائلية", "name_en": "Family", "seats": 6, "price_factor": 1.5, "enabled": false, "icon": "family"}, {"code": "VIP", "name_ar": "Wasaly VIP", "name_en": "Wasaly VIP", "seats": 4, "price_factor": 1.0, "enabled": false, "icon": "vip"}]',  # admin/PCC editable
+    "vehicle_classes": '[{"code": "STANDARD", "name_ar": "عادية", "name_en": "Standard", "seats": 4, "price_factor": 1.0, "enabled": true, "icon": "car"}, {"code": "FAMILY", "name_ar": "عائلية", "name_en": "Family", "seats": 6, "price_factor": 1.5, "enabled": false, "icon": "family"}, {"code": "VIP", "name_ar": "Wasaly VIP", "name_en": "Wasaly VIP", "seats": 4, "price_factor": 1.0, "enabled": true, "icon": "vip"}]',  # admin/PCC editable
     "company_default_monthly_limit": "200.000",  # credit ceiling given to a company that signs up through Phoenix ID (0 = none, empty = unlimited)
     "vip_serves_standard": "false",  # a VIP car may also take STANDARD orders
     # Wasaly VIP (owner 2026-12-04): trip price + vip_fee; vip_driver_share of it goes to the driver; a current-year luxury car adds

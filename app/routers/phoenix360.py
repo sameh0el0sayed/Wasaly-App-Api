@@ -281,33 +281,7 @@ async def download_export(token: str, db: AsyncSession = Depends(get_db)):
                     headers={"Content-Disposition": f'attachment; filename="wasaly-data-{u.id}.json"'})
 
 
-# ---------------------------------------------------------------- Phoenix 360 plans (C-20261206-12) ----------
-_plans_cache: dict = {"at": 0.0, "v": None}
-PLANS_URL = "https://phoenixsystems.online/control-api/api/v1/public/plans"
-
-
-@router.get("/phoenix360/plans")
-async def phoenix360_plans():
-    """Read-only copy of PCC /public/plans (cached 10 minutes). Wasaly sells no plans of its own; Subscribe opens Phoenix ID billing."""
-    import time
-
-    import httpx
-    if _plans_cache["v"] is not None and time.time() - _plans_cache["at"] < 600:
-        return _plans_cache["v"]
-    try:
-        async with httpx.AsyncClient(timeout=5) as c:
-            r = await c.get(PLANS_URL)
-        v = r.json() if r.status_code == 200 else None
-    except Exception:  # noqa: BLE001
-        v = None
-    if v is None:
-        if _plans_cache["v"] is not None:
-            return _plans_cache["v"]
-        err(503, "PLANS_UNAVAILABLE", "Plans are not available right now. Try again later.")
-    out = v if isinstance(v, dict) else {"plans": v}
-    out["subscribe_url"] = "https://id.phoenixsystems.online/billing"
-    _plans_cache.update(at=time.time(), v=out)
-    return out
+# C-20261211-06: no plans endpoint in Wasaly; Phoenix 360 (https://id.phoenixsystems.online/billing) is the only plan system.
 
 
 # ---------------------------------------------------------------- Phoenix Store: banner + owned items ----------

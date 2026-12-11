@@ -63,6 +63,7 @@ from .routers import (
     v27,
     v28,
     vip,
+    vip_customer,
 )
 from .routers import live_order as live_order_router
 from .routers import traffic as traffic_router
@@ -134,6 +135,8 @@ async def background_loop() -> None:
                     await daily_job(db)
                     from .routers.premium import sweep as premium_sweep
                     await premium_sweep(db)
+                    from .routers.vip_customer import sweep as vipc_sweep
+                    await vipc_sweep(db)
                     if _night_window():
                         from .routers.v14 import cleanup_events
                         await cleanup_events(db)
@@ -174,10 +177,13 @@ async def lifespan(app: FastAPI):
             await backfill(_db)
     except Exception:  # noqa: BLE001
         log.exception("store slug backfill skipped")
+    from .services.modes import expiry_loop, install_trial_flags
+    install_trial_flags()  # every worker flags trial orders (C-20261211-13)
     tasks = []
     if settings.run_background_tasks:
         log.info("Background tasks enabled; AI review interval_seconds=%s", settings.ai_review_interval_seconds)
         tasks.append(asyncio.create_task(background_loop()))
+        tasks.append(asyncio.create_task(expiry_loop()))
         from .services.ai_review import review_loop
         tasks.append(asyncio.create_task(review_loop()))
         from .services.merchant import webhook_loop
@@ -335,7 +341,7 @@ _live_order.register_handlers()
 
 for r in (auth.router, auth.whatsapp_webhook_router, app_errors.router, app_errors.admin_router, profile.router, corrections.router, chat.router, orders.router, driver.router, payments.webhook_router, payments.router,
           payments.admin_router, subscriptions.router, subscriptions.admin_router, subscriptions.driver_router,
-          airports.router, promo.router, stream.router, banners.router, places.router, account_deletion.router, account_deletion.admin_router, activity.router, activity.admin_router, ratings.router, v11.router, v11.admin_router, v11.public_router, v14.router, v14.admin_router, v15.router, v15.admin_router, v16.router, v20.admin_router, v21.admin_router, v24.admin_router, v27.admin_router, v28.router, merchant_api.router, merchant_api.admin_router, merchant_leads.router, merchant_leads.admin_router, phoenix360.router, phoenix360.public_router, promos.router, emergency_login.router, emergency_login.page_router, phoenix360.control_router, premium.router, premium.control_router, vip.router, vip.admin_router, sanad_import.router, connect.router, stress_tests.router, services_v30.router, services_v30.admin_router, corporate.router, corporate.admin_router, ops.admin_router, finance.admin_router, portal.router, portal.admin_router, command_link.router, control.router, phoenix_id.router, live_order_router.router, traffic_router.router, admin.router):
+          airports.router, promo.router, stream.router, banners.router, places.router, account_deletion.router, account_deletion.admin_router, activity.router, activity.admin_router, ratings.router, v11.router, v11.admin_router, v11.public_router, v14.router, v14.admin_router, v15.router, v15.admin_router, v16.router, v20.admin_router, v21.admin_router, v24.admin_router, v27.admin_router, v28.router, merchant_api.router, merchant_api.admin_router, merchant_leads.router, merchant_leads.admin_router, phoenix360.router, phoenix360.public_router, promos.router, emergency_login.router, emergency_login.page_router, vip_customer.router, phoenix360.control_router, premium.router, premium.control_router, vip.router, vip.admin_router, sanad_import.router, connect.router, stress_tests.router, services_v30.router, services_v30.admin_router, corporate.router, corporate.admin_router, ops.admin_router, finance.admin_router, portal.router, portal.admin_router, command_link.router, control.router, phoenix_id.router, live_order_router.router, traffic_router.router, admin.router):
     app.include_router(r)
 
 from .services.api_prefix import ApiPrefixMiddleware  # noqa: E402

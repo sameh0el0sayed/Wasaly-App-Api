@@ -1,13 +1,17 @@
 """System modes pushed by PCC (PUT /control/v1/mode). Stored in the database (app_settings.system_mode) so they survive restarts,
 redeploys and replicas; every request reads them through a 5 s cache.
 
-  normal | stopped | maintenance | payments_frozen | emergency
+  normal | stopped | maintenance | payments_frozen | emergency | trial
+Every mode may carry an end date (app_settings.system_mode_until, ISO UTC); expiry_loop() puts the system back to normal by
+itself when it passes (also after a restart, even with PCC unreachable) and emits mode.expired (C-20261211-13).
+Trial: everything works, records created meanwhile are flagged is_test, and no real money moves (MONEY_PATHS answer 423).
 Money paths (MONEY_PATHS) answer 423 PAYMENTS_FROZEN in payments_frozen and emergency. In emergency every other write answers
 503 EMERGENCY_READ_ONLY, end-user tokens are revoked, end-user sign-in is refused and background jobs are paused.
 Keep MONEY_PATHS complete: tests/test_modes.py walks every route and fails when a money-looking write is not covered.
 """
 import re
 import time
+from datetime import UTC
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
@@ -15,7 +19,7 @@ from fastapi.responses import JSONResponse
 from ..constants import Role
 from ..database import SessionLocal
 
-MODES = ("normal", "stopped", "maintenance", "payments_frozen", "emergency")
+MODES = ("normal", "stopped", "maintenance", "payments_frozen", "emergency", "trial")
 ALIASES = {"disabled": "stopped", "stop": "stopped", "off": "stopped", "payments_off": "payments_frozen", "freeze": "payments_frozen",
            "frozen": "payments_frozen", "lockdown": "emergency", "kill": "emergency"}
 _C: dict = {"at": 0.0, "mode": "normal", "msg": ""}
@@ -79,6 +83,8 @@ def verdict(mode: str, method: str, path: str, msg: str, lang: str = "ar"):
     """A JSONResponse that refuses the request in this mode, or None to let it through."""
     if mode == "normal" or method == "OPTIONS" or path.startswith(_OPEN):
         return None
+    if mode == "trial" and is_money(method, path):
+        return _refuse(423, "TRIAL_NO_REAL_MONEY", "Trial mode: no real payments", "Trial mode: no real payments", msg, lang)
     if mode in ("payments_frozen", "emergency") and is_money(method, path):
         return _refuse(423, "PAYMENTS_FROZEN", "Payments are temporarily paused", "Payments are temporarily paused", msg, lang)
     if mode == "stopped" and not path.startswith(_STOP_OPEN):
@@ -100,3 +106,49 @@ async def deny_end_user(user) -> None:
     """Emergency: only admins may hold a session or sign in."""
     if user.role not in Role.ADMINS and await emergency():
         raise HTTPException(403, {"code": "EMERGENCY_LOCKDOWN", "message": "The system is in emergency mode"})
+
+
+def is_trial_cached() -> bool:
+    """Sync check for ORM hooks (uses the 5 s cache the request middleware keeps fresh)."""
+    return _C["mode"] == "trial"
+
+
+async def expiry_loop() -> None:
+    """C-20261211-13: back to normal when the mode's end date passes. Runs every 30 s from startup, in every mode."""
+    import asyncio
+    from datetime import datetime
+    while True:
+        try:
+            from . import command, settings_service
+            async with SessionLocal() as db:
+                s = await settings_service.get_all(db)
+                until = str(s.get("system_mode_until") or "").strip()
+                mode = normalize(s.get("system_mode")) or "normal"
+                if until and mode != "normal":
+                    end = datetime.fromisoformat(until.replace("Z", "+00:00"))
+                    if end.tzinfo is None:
+                        end = end.replace(tzinfo=UTC)
+                    if datetime.now(UTC) >= end:
+                        await settings_service.set_value(db, "system_mode", "normal", None)
+                        await settings_service.set_value(db, "maintenance_mode", "false", None)
+                        await settings_service.set_value(db, "system_mode_until", "", None)
+                        await db.commit()
+                        invalidate()
+                        command.emit("info", "mode.expired", f"Mode {mode} ended; back to normal", "", {"mode": mode, "until": until})
+        except Exception:  # noqa: BLE001
+            pass
+        await asyncio.sleep(30)
+
+
+def _flag_trial(_mapper, _conn, target) -> None:
+    if is_trial_cached():
+        target.is_test = True
+
+
+def install_trial_flags() -> None:
+    """Orders created while in trial are is_test (already excluded from reports and PCC finance)."""
+    from sqlalchemy import event
+
+    from ..models import Order
+    if not event.contains(Order, "before_insert", _flag_trial):
+        event.listen(Order, "before_insert", _flag_trial)

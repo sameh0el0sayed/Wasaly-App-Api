@@ -414,8 +414,9 @@ async def status_history(order_id: int, user: User = Depends(approved_user), db:
     return [history_out(h) for h in rows]
 
 
-def customer_cancel_fee(o: Order, s: dict) -> dict:
-    """Free while searching / scheduled / inside the free window after ACCEPTED; a fee once the driver is on the way."""
+def customer_cancel_fee(o: Order, s: dict, vip_sub: bool = False) -> dict:
+    """Free while searching / scheduled / inside the free window after ACCEPTED; a fee once the driver is on the way.
+    VIP customer subscribers (C-20261211-11) cancel a VIP trip free until the driver arrives."""
     from datetime import UTC
     dec = o.currency_decimals
     amount = Decimal(s["cancel_fee_customer_amount"]).quantize(Decimal(1).scaleb(-dec))
@@ -426,6 +427,8 @@ def customer_cancel_fee(o: Order, s: dict) -> dict:
         at = o.accepted_at if o.accepted_at.tzinfo else o.accepted_at.replace(tzinfo=UTC)
         if (utcnow() - at).total_seconds() > int(s["cancel_fee_customer_free_seconds"]):
             reason = "AFTER_FREE_WINDOW"
+    if vip_sub and o.vehicle_class == "VIP" and o.order_status != S.ARRIVED_AT_PICKUP:
+        reason = None
     fee = amount if reason and amount > 0 else Decimal(0)
     return {"fee": fee, "reason": reason if fee > 0 else None, "free": fee <= 0}
 
@@ -435,7 +438,8 @@ async def cancel_preview(order_id: int, user: User = Depends(customer_user), db:
     o = await load_order(db, order_id)
     if not o or o.customer_id != user.id:
         raise HTTPException(404, "Order not found")
-    info = customer_cancel_fee(o, await settings_service.get_all(db))
+    from .vip_customer import active as _vip_active
+    info = customer_cancel_fee(o, await settings_service.get_all(db), vip_sub=_vip_active(user))
     return {"fee": f"{info['fee']:.{o.currency_decimals}f}", "currency": o.currency, "reason": info["reason"], "free": info["free"]}
 
 
@@ -453,7 +457,8 @@ async def cancel_order(order_id: int, body: OptionalReasonIn, user: User = Depen
         raise HTTPException(409, {"code": "CANCEL_NOT_ALLOWED"})
     had_driver = o.driver_id
     s_cfg = await settings_service.get_all(db)
-    fee_info = customer_cancel_fee(o, s_cfg)
+    from .vip_customer import active as _vip_active
+    fee_info = customer_cancel_fee(o, s_cfg, vip_sub=_vip_active(user))
     await close_pending_offers(db, o.id)
     o.cancelled_at, o.cancelled_by, o.cancelled_by_role = utcnow(), user.id, user.role
     o.cancellation_reason = body.reason

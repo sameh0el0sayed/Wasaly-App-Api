@@ -124,6 +124,9 @@ async def payment_confirmed(request: Request, db: AsyncSession = Depends(get_db)
     if ref.startswith("pay:") and ref[4:].isdigit():  # ride / subscription payments
         from .payments import confirm_from_pcc
         return await confirm_from_pcc(db, int(ref[4:]), b)
+    if ref.startswith("vipc:"):  # Wasaly VIP customer subscription (C-20261211-11)
+        from .vip_customer import confirm
+        return await confirm(db, ref[5:], b)
     if not ref.startswith("premium:"):
         err(404, "PAYMENT_NOT_FOUND", "Unknown payment reference.", ref=ref)
     x = await db.get(DriverPremiumPayment, ref.split(":", 1)[1])

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
 from ..deps import current_user, optional_user
-from ..models import Merchant, MerchantDelivery, MerchantPromo, Order, User, utcnow
+from ..models import Merchant, MerchantDelivery, MerchantPromo, Order, PromoCode, User, utcnow
 from ..services import national_day as ND
 from ..services import phoenix360 as P
 
@@ -65,6 +65,24 @@ async def promos(country: str | None = None, user: User | None = Depends(optiona
         except ValueError:
             continue
         out.append({**p, "id": f"p{p.get('id')}", "source": "pcc"})
+    # Owner 2026-12-09: every live Wasaly promo code is also an ad; tapping it opens booking with the code applied.
+    codes = (await db.execute(select(PromoCode).where(PromoCode.is_active.is_(True),
+                                                      (PromoCode.starts_at.is_(None)) | (PromoCode.starts_at <= now),
+                                                      (PromoCode.ends_at.is_(None)) | (PromoCode.ends_at > now))
+                              .order_by(PromoCode.ends_at.is_(None), PromoCode.ends_at).limit(5))).scalars().all()
+    for c in codes:  # English here; the apps translate through the i18n keys (no Arabic in code)
+        facts = [{"label_en": "Discount", "label_key": "v70.code.f.discount", "value": f"{c.percent}%"},
+                 {"label_en": "Code", "label_key": "v70.code.f.code", "value": c.code}]
+        if c.min_order_amount:
+            facts.append({"label_en": "Minimum order", "label_key": "v70.code.f.min", "value": f"{c.min_order_amount:.3f} BHD"})
+        if c.ends_at:
+            facts.append({"label_en": "Valid until", "label_key": "v70.code.f.until", "value": c.ends_at.date().isoformat()})
+        out.append({"id": f"c{c.id}", "source": "code", "kind": "discount", "color": "#FF6B35",
+                    "title_en": f"Use code {c.code}", "headline_en": f"{c.percent}% off", "summary_en": f"{c.percent}% off your trip with code {c.code}",
+                    "cta_en": "Book with this code",
+                    "keys": {"title": "v70.code.title", "headline": "v70.code.headline", "summary": "v70.code.summary", "cta": "v70.code.cta"},
+                    "args": [c.code, str(c.percent)], "facts": facts, "cta_link": f"promo:{c.code}",
+                    "starts_at": c.starts_at.isoformat() if c.starts_at else None, "ends_at": c.ends_at.isoformat() if c.ends_at else None})
     if user:
         mids = select(MerchantDelivery.merchant_id).join(Order, Order.id == MerchantDelivery.order_id).where(Order.customer_id == user.id)
         rows = (await db.execute(select(MerchantPromo, Merchant).join(Merchant, Merchant.id == MerchantPromo.merchant_id)

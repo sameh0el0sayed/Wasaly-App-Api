@@ -161,7 +161,8 @@ async def metrics(request: Request, db: AsyncSession = Depends(get_db)):
     start, end = day_range(q.get("from"), q.get("to"))
     rate = await vat_rate(db)
     paid = (await db.execute(select(func.coalesce(func.sum(Payment.company_amount), 0), func.coalesce(func.sum(Payment.amount), 0))
-                             .where(Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end))).one()
+                             .where(Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end,
+                                    or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).one()
     rev = money_row(paid[0], rate)
     orders = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end))).scalar() or 0
     cancelled = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end,
@@ -194,7 +195,8 @@ async def revenue(request: Request, db: AsyncSession = Depends(get_db)):
         raise HTTPException(422, "interval must be hour|day|month")
     rate = await vat_rate(db)
     rows = (await db.execute(select(Payment.paid_at, Payment.company_amount).where(
-        Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end))).all()
+        Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end,
+        or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).all()
     buckets: dict[datetime, Decimal] = defaultdict(Decimal)
     for at, amt in rows:
         loc = at.astimezone(TZ)
@@ -305,45 +307,7 @@ async def tenant_impersonate(tid: int):
     raise HTTPException(501, {"code": "IMPERSONATION_NOT_SUPPORTED", "message": "Wasaly does not issue one-time login links"})
 
 
-# ---------------------------------------------------------------- plans (configuration, not products) ----------
-PLAN_KEYS = {
-    "TRIP_COMMISSION": ("trip-commission", "Trip commission", "عمولة الرحلات", ("commission_type", "commission_value", "commission_mode")),
-    "ROUTE_SUBSCRIPTION": ("route-subscription", "Route subscription commission", "عمولة الاشتراكات", ("subscription_commission_value", "subscription_period_days")),
-}
-
-
-async def plans_view(db) -> list[dict]:
-    s = await settings_service.get_all(db)
-    out = []
-    for code, (pid, name, name_ar, keys) in PLAN_KEYS.items():
-        out.append({"id": pid, "code": code, "name": name, "name_ar": name_ar, "price_monthly": 0, "price_annual": 0, "currency": s["currency_code"],
-                    "trial_days": 0, "limits": {k: s[k] for k in keys}, "features": [], "is_active": True})
-    return out
-
-
-@router.get("/plans")
-async def plans(db: AsyncSession = Depends(get_db)):
-    return {"items": await plans_view(db), "total": len(PLAN_KEYS)}
-
-
-@router.post("/plans")
-async def plans_create():
-    raise HTTPException(501, {"code": "PLANS_ARE_FIXED", "message": "Wasaly plans are commission settings; edit them with PUT"})
-
-
-@router.put("/plans/{pid}")
-async def plans_update(pid: str, request: Request, a: User = Depends(actor_dep), db: AsyncSession = Depends(get_db)):
-    b = await body_json(request)
-    code = next((c for c, v in PLAN_KEYS.items() if pid in (v[0], c)), None)
-    if not code:
-        raise HTTPException(404, "Plan not found")
-    limits = b.get("limits") or {}
-    allowed = PLAN_KEYS[code][3]
-    bad = set(limits) - set(allowed)
-    if bad:
-        raise HTTPException(422, {"code": "UNKNOWN_LIMITS", "keys": sorted(bad)})
-    await _patch_settings(db, a, limits)
-    return next(p for p in await plans_view(db) if p["code"] == code)
+# C-20261211-06: /control/v1/plans removed (commission settings stay under /control/v1/settings).
 
 
 # ---------------------------------------------------------------- subscriptions ----------
@@ -630,7 +594,8 @@ async def maintenance(request: Request, a: User = Depends(actor_dep), db: AsyncS
 @router.get("/mode")
 async def get_mode(a: User = Depends(actor_dep), db: AsyncSession = Depends(get_db)):
     s = await settings_service.get_all(db)
-    return {"ok": True, "mode": modes.normalize(s.get("system_mode")) or "normal", "message": s["maintenance_message"]}
+    return {"ok": True, "mode": modes.normalize(s.get("system_mode")) or "normal", "message": s["maintenance_message"],
+            "until": s.get("system_mode_until") or None}
 
 
 @router.api_route("/mode", methods=["PUT", "POST"])
@@ -644,14 +609,22 @@ async def set_mode(request: Request, a: User = Depends(actor_dep), db: AsyncSess
     await settings_service.set_value(db, "system_mode", mode, a.id)
     await settings_service.set_value(db, "maintenance_mode", "true" if mode == "maintenance" else "false", a.id)
     await settings_service.set_value(db, "maintenance_message", str(b.get("message") or "")[:300], a.id)
+    until = "" if mode == "normal" else str(b.get("until") or "").strip()
+    if until:
+        from datetime import datetime
+        try:
+            datetime.fromisoformat(until.replace("Z", "+00:00"))
+        except ValueError:
+            raise HTTPException(422, {"code": "INVALID_UNTIL", "message": "until must be an ISO 8601 date-time"}) from None
+    await settings_service.set_value(db, "system_mode_until", until, a.id)
     if mode == "emergency":  # revoke every non-admin session (access and refresh tokens are tied to token_version)
         from sqlalchemy import update
         await db.execute(update(User).where(User.role.notin_(list(Role.ADMINS))).values(token_version=User.token_version + 1))
-    pcc_audit(db, a, "SYSTEM_MODE", "settings", "system_mode", details={"mode": mode})
+    pcc_audit(db, a, "SYSTEM_MODE", "settings", "system_mode", details={"mode": mode, "until": until or None})
     await db.commit()
     modes.invalidate()
     command.maint["at"] = 0.0
-    return {"ok": True, "applied": True, "mode": mode, "message": str(b.get("message") or "")[:300]}
+    return {"ok": True, "applied": True, "mode": mode, "message": str(b.get("message") or "")[:300], "until": until or None}
 
 
 # ---------------------------------------------------------------- logs / audit / tickets ----------
