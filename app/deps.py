@@ -40,7 +40,8 @@ async def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bear
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, {"code": "UNAUTHORIZED", "message": "Invalid or expired token"})
     user = await db.get(User, int(data["sub"]))
-    if not user or user.token_version != data.get("tv"):
+    from .services.sessions import logged_out
+    if not user or user.token_version != data.get("tv") or logged_out(user, data):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, {"code": "UNAUTHORIZED", "message": "Session is no longer valid"})
     if user.active_device_id and data.get("did") != user.active_device_id:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, {"code": "SESSION_REPLACED", "message": "This account was signed in on another device."})
@@ -66,7 +67,8 @@ async def optional_user(creds: HTTPAuthorizationCredentials | None = Depends(bea
         user = await db.get(User, int(data["sub"]))
     except Exception:  # noqa
         return None
-    return user if user and user.token_version == data.get("tv") and user.account_status != AccountStatus.DELETED else None
+    from .services.sessions import logged_out
+    return user if user and user.token_version == data.get("tv") and user.account_status != AccountStatus.DELETED and not logged_out(user, data) else None
 
 
 async def approved_user(user: User = Depends(current_user)) -> User:

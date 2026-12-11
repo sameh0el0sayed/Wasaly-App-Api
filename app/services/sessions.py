@@ -69,7 +69,7 @@ async def claim_device(db, user: User, device_id: str | None = None) -> str | No
 
 
 async def issue(db, user: User, device_id: str | None = None, family_id: str | None = None, rotating: bool = False,
-                claim: bool = True) -> dict:
+                claim: bool = True, psid: str | None = None) -> dict:
     """New access + refresh token pair (caller commits). rotating=True: a refresh of an existing session (no device takeover).
     claim=False (impersonation): joins the current device without signing anyone out."""
     if rotating:
@@ -82,9 +82,9 @@ async def issue(db, user: User, device_id: str | None = None, family_id: str | N
     minutes = await _minutes(db)
     raw = secrets.token_urlsafe(48)
     db.add(RefreshToken(user_id=user.id, family_id=family_id or str(uuid.uuid4()), token_hash=_hash(raw),
-                        token_version=user.token_version, device_id=(device_id or None),
+                        token_version=user.token_version, device_id=(device_id or None), phoenix_sid=(psid or None),
                         expires_at=utcnow() + timedelta(days=REFRESH_DAYS)))
-    out = {"access_token": create_access_token(user.id, user.token_version, minutes, did), "token_type": "bearer",
+    out = {"access_token": create_access_token(user.id, user.token_version, minutes, did, psid), "token_type": "bearer",
            "refresh_token": raw}
     if minutes:
         out["expires_in"] = minutes * 60
@@ -111,7 +111,7 @@ async def rotate(db, raw: str) -> dict:
     if not user or user.token_version != row.token_version or user.account_status in ("BANNED", "DELETED"):
         raise _unauthorized()
     row.used_at = now
-    out = await issue(db, user, row.device_id, row.family_id, rotating=True)
+    out = await issue(db, user, row.device_id, row.family_id, rotating=True, psid=row.phoenix_sid)
     await db.commit()
     return out
 
@@ -120,3 +120,19 @@ async def revoke_all(db, user_id: int) -> None:
     """Logout / password change / ban: every refresh token of the user stops working (caller commits)."""
     await db.execute(update(RefreshToken).where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
                      .values(revoked_at=utcnow()))
+
+
+def logged_out(user: User, data: dict) -> bool:
+    """C-20261209-38: True when a Phoenix ID back-channel logout ended the session this access token belongs to.
+    Keys: the Phoenix ID sid, '*' (logout without sid: every session of the user) and '-' (tokens issued before sids were stored).
+    Only tokens issued BEFORE the logout token's iat are ended, so a fresh sign-in is never killed."""
+    lo = user.phoenix_logouts or {}
+    if not lo:
+        return False
+    try:
+        iat = int(data.get("iat") or 0)
+    except (TypeError, ValueError):
+        iat = 0
+    psid = data.get("psid")
+    keys = ("*", psid) if psid else ("*", "-")
+    return any(k in lo and iat < int(lo[k]) for k in keys)

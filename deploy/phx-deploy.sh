@@ -2,7 +2,7 @@
 # phx-code: wasaly
 # phx-name: Wasaly
 # phx-dir: /opt/wasaly-api
-# phx-health: https://phoenixsystems.online/wasaly-api/health
+# phx-health: https://wasaly.phoenixsystems.online/health
 # phx-rollback: yes
 # Deploy plugin for Wasaly API, run by phx-deploy (owned by PCC): detaching, locking, renice, retry and cleanup are done by PCC, not here.
 # Usage: phx-deploy wasaly            -> deploy origin/master
@@ -14,7 +14,8 @@ DIR=/opt/wasaly-api
 export COMPOSE_PROJECT_NAME=wasaly-api COMPOSE_FILE=docker-compose.yml   # exact project and file; never a dev/root compose file
 REPO=sameh0el0sayed/Wasaly-App-Api
 BRANCH=master
-HEALTH=https://phoenixsystems.online/wasaly-api/health
+HEALTH=https://wasaly.phoenixsystems.online/health  # C-20261209-38: new host
+HEALTH_OLD=https://phoenixsystems.online/wasaly-api/health  # fallback while the old path is still proxied
 TOKEN_FILE=/root/.gh_token
 IMAGE=wasaly-api
 
@@ -25,6 +26,10 @@ health() {
   local body code ver
   body=$(mktemp)
   code=$(curl -s -o "$body" -w "%{http_code}" "$HEALTH" || true)
+  if [ "$code" != "200" ]; then
+    step "WARN health $code on $HEALTH, trying the old path"
+    code=$(curl -sL -o "$body" -w "%{http_code}" "$HEALTH_OLD" || true)
+  fi
   if [ "$code" = "200" ]; then
     ver=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("version",""))' "$body" 2>/dev/null || true)
     step "health OK - deploy done"

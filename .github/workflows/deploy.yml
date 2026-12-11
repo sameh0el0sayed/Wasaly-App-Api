@@ -43,7 +43,7 @@ jobs:
             sleep 8
             docker compose ps
             docker compose exec -T api alembic current
-            code=$(curl -s -o /dev/null -w "%{http_code}" https://phoenixsystems.online/wasaly-api/health)
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://wasaly.phoenixsystems.online/health)
             echo "health: $code"
             test "$code" = "200"
             # 4) nginx no-cache header on /control/ (script never fails the deploy)

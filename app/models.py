@@ -74,6 +74,7 @@ class User(Base):
     language: Mapped[str] = mapped_column(String(2), default="en", server_default="ar")  # notification language (ar | en)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    phoenix_logouts: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # C-20261209-38: {sid|"*"|"-": logout iat}
     phoenix_sub: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)  # Phoenix ID subject (SSO link)
     age_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # 16+ confirmed at signup (C-20261202-01)
     adult_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # 21+ for payments / business accounts
@@ -989,6 +990,7 @@ class RefreshToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     token_version: Mapped[int] = mapped_column(Integer)
     device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    phoenix_sid: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)  # C-20261209-38
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

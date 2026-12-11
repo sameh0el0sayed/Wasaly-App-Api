@@ -226,7 +226,7 @@ async def _login(access_token: str, device_id, request: Request, db: AsyncSessio
     await _sync_business_type(db, sub, claims.get("business_type") or info.get("business_type"))
     from .corporate import _c, provision_from_claims
     company = await provision_from_claims(db, user, {**info, **claims})
-    tokens = await sessions.issue(db, user, device_id, claim=not act)
+    tokens = await sessions.issue(db, user, device_id, claim=not act, psid=claims.get("sid"))
     await db.commit()
     return {"user": user_public(user), **tokens, "impersonated_by": act, "sso": True,
             "account_type": "company" if company else "personal", "company": _c(company) if company else None}
@@ -288,11 +288,49 @@ async def backchannel_logout(logout_token: str = Form(...), db: AsyncSession = D
         raise HTTPException(503, {"error": "temporarily_unavailable"})
     user = (await db.execute(select(User).where(User.phoenix_sub == claims["sub"]))).scalar_one_or_none()
     if user:
-        user.token_version += 1  # ends every access token of the user
-        await sessions.revoke_all(db, user.id)  # and every refresh token
-        audit(db, None, "PHOENIX_ID_BACKCHANNEL_LOGOUT", "user", user.id, details={"sid": claims.get("sid")})
+        details = await _end_phoenix_session(db, user, claims)
+        audit(db, None, "PHOENIX_ID_BACKCHANNEL_LOGOUT", "user", user.id, details=details)
         await db.commit()
     return {"ok": True}
+
+
+async def _end_phoenix_session(db: AsyncSession, user: User, claims: dict) -> dict:
+    """C-20261209-38 (2): end only the local session(s) of this Phoenix ID sid that were created before the logout token's iat
+    (never every session of the user, never a fresh sign-in). Without a sid: every session created before iat.
+    Self-watch: a fresh session of the same sid that is kept is reported to PCC (phoenix_id.logout_kept_fresh)."""
+    import time
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, update
+
+    from ..models import RefreshToken
+    sid = (claims.get("sid") or "").strip()[:128] or None
+    try:
+        iat = int(claims.get("iat") or time.time())
+    except (TypeError, ValueError):
+        iat = int(time.time())
+    before = datetime.fromtimestamp(iat, UTC)
+    base = [RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None), RefreshToken.created_at < before]
+    if sid:
+        cond = [*base, (RefreshToken.phoenix_sid == sid) | RefreshToken.phoenix_sid.is_(None)]  # null = sessions from before sids were stored
+    else:
+        cond = base
+    res = await db.execute(update(RefreshToken).where(*cond).values(revoked_at=utcnow()))
+    lo = {k: v for k, v in (user.phoenix_logouts or {}).items() if int(v) > iat - 180 * 86400}
+    for k in ((sid, "-") if sid else ("*",)):
+        lo[k] = max(iat, int(lo.get(k) or 0))
+    if len(lo) > 40:
+        lo = dict(sorted(lo.items(), key=lambda kv: kv[1])[-40:])
+    user.phoenix_logouts = lo
+    kept = 0
+    if sid:
+        kept = (await db.execute(select(func.count()).select_from(RefreshToken).where(
+            RefreshToken.user_id == user.id, RefreshToken.phoenix_sid == sid, RefreshToken.revoked_at.is_(None),
+            RefreshToken.created_at >= before))).scalar() or 0
+        if kept:
+            command.emit("info", "phoenix_id.logout_kept_fresh", "Wasaly: back-channel logout older than a fresh sign-in",
+                         f"user #{user.id}: {kept} session(s) created after the logout token were kept", {"user_id": user.id, "kept": kept})
+    return {"sid": sid, "iat": iat, "revoked": res.rowcount or 0, "kept_fresh": kept}
 
 
 # ------------------------------------------------------------------ owner settings card ----------

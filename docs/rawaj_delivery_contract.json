@@ -3,7 +3,7 @@
  "to": "PCC",
  "circular": "C-20261205-09",
  "for": "Phoenix Rawaj stores",
- "base_url": "https://phoenixsystems.online/wasaly-api/api/v1/merchant",
+ "base_url": "https://wasaly.phoenixsystems.online/api/v1/merchant",
  "auth": {
   "header": "X-Merchant-Key: <key>",
   "key_source": "PCC stores and hands the Rawaj key to Rawaj (never hard-coded). Keys are created by a Wasaly admin (POST /api/v1/admin/merchants/{id}/keys); sandbox keys exist for testing.",
