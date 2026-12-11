@@ -53,6 +53,7 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     vip_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # Wasaly VIP customer subscription (C-20261211-11)
+    ux_consent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # C-20261211-29: None = not asked yet, off until True
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)  # NULL after anonymization
     cpr_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -1440,3 +1441,15 @@ class VipCustomerPayment(Base):
     receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class UxDay(Base):
+    """One user's app experience for one Bahrain day (C-20261211-29), merged from app batches; sent to PCC only with consent."""
+    __tablename__ = "ux_days"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_ux_user_day"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    day: Mapped[str] = mapped_column(String(10), index=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    sent: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)

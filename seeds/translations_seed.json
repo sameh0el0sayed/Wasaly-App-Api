@@ -14003,5 +14003,25 @@
   "key": "v70.code.f.until",
   "ar": "صالح حتى",
   "en": "Valid until"
+ },
+ {
+  "key": "v70.ux.title",
+  "ar": "ساعدنا في تحسين التطبيق",
+  "en": "Help improve the app"
+ },
+ {
+  "key": "v70.ux.body",
+  "ar": "شارك بيانات الاستخدام والجهاز والموقع لتحسين التطبيق. يمكنك إيقاف ذلك في أي وقت من الإعدادات.",
+  "en": "Share usage, device and location data to help improve the app. You can turn this off at any time in Settings."
+ },
+ {
+  "key": "v70.ux.yes",
+  "ar": "سماح",
+  "en": "Allow"
+ },
+ {
+  "key": "v70.ux.no",
+  "ar": "ليس الآن",
+  "en": "Not now"
  }
 ]
