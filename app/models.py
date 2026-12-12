@@ -1023,6 +1023,10 @@ class Merchant(Base):
     trial_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     slug: Mapped[str | None] = mapped_column(String(80), nullable=True, unique=True, index=True)  # public link / QR (C-20261208-13)
     slug_aliases: Mapped[list | None] = mapped_column(JSON, nullable=True)  # old slugs kept as permanent redirects
+    # C-20261211-45: the company's OWN VAT for its own sales (never PCC tax.vat_enabled); off by default, on only with its VAT number
+    vat_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    vat_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)  # percent, e.g. 10.00
+    vat_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class MerchantKey(Base):

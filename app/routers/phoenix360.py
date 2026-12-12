@@ -486,6 +486,10 @@ async def set_business_status(db, a: User, tid: str, status: str, b: dict | None
         err(422, "VALIDATION_ERROR", "status must be active or suspended.", field="status")
     m.is_active = status == "active"
     b = b or {}
+    ob0 = dict(m.onboarding or {})  # C-20261211-39: remember why the service is off (app shows "not in your Phoenix 360 plan"); data kept
+    ob0["status_source"] = str(b.get("source") or "pcc")[:40] if status == "suspended" else None
+    ob0["status_reason"] = str(b.get("reason") or "")[:80] or None if status == "suspended" else None
+    m.onboarding = ob0
     if b.get("plan") in ("starter", "basic", "advanced") or isinstance(b.get("limits"), dict):
         ob = dict(m.onboarding or {})
         if b.get("plan") in ("starter", "basic", "advanced"):

@@ -14023,5 +14023,85 @@
   "key": "v70.ux.no",
   "ar": "ليس الآن",
   "en": "Not now"
+ },
+ {
+  "key": "err.USERS_LIMIT_REACHED",
+  "ar": "لا توجد مقاعد مستخدمين متاحة في باقة Phoenix 360 الخاصة بك.",
+  "en": "Your Phoenix 360 plan has no free user seats."
+ },
+ {
+  "key": "err.APP_NOT_IN_PLAN",
+  "ar": "هذا التطبيق غير مشمول في باقة Phoenix 360 الخاصة بك.",
+  "en": "This app is not in your Phoenix 360 plan"
+ },
+ {
+  "key": "err.VAT_NUMBER_REQUIRED",
+  "ar": "أدخل الرقم الضريبي لشركتك لتفعيل ضريبة القيمة المضافة.",
+  "en": "Enter your company's VAT number to switch VAT on."
+ },
+ {
+  "key": "err.VAT_RATE_REQUIRED",
+  "ar": "أدخل نسبة ضريبة القيمة المضافة لشركتك لتفعيلها.",
+  "en": "Enter your company's VAT rate to switch VAT on."
+ },
+ {
+  "key": "v71.p360.button",
+  "ar": "Phoenix 360",
+  "en": "Phoenix 360"
+ },
+ {
+  "key": "v71.p360.data_kept",
+  "ar": "بياناتك محفوظة. أضف التطبيق إلى باقتك لإعادة تشغيله.",
+  "en": "Your data is kept. Add the app to your plan to turn it back on."
+ },
+ {
+  "key": "v71.team.seats",
+  "ar": "المستخدمون: {0} من {1}",
+  "en": "Users: {0} of {1}"
+ },
+ {
+  "key": "v71.team.over",
+  "ar": "باقتك تسمح بـ {0} مستخدمين. عطّل {1} مستخدمين أو قم بترقية الباقة. لن يُحذف أحد.",
+  "en": "Your plan allows {0} users. Deactivate {1} users or upgrade your plan. Nobody is removed."
+ },
+ {
+  "key": "v71.vat.tab",
+  "ar": "الضريبة",
+  "en": "VAT"
+ },
+ {
+  "key": "v71.vat.title",
+  "ar": "ضريبة القيمة المضافة لشركتك",
+  "en": "Your company's VAT"
+ },
+ {
+  "key": "v71.vat.hint",
+  "ar": "تُطبّق على فواتير شركتك لعملائها فقط، ولا ترتبط بضريبة Phoenix. معطّلة افتراضيًا.",
+  "en": "Applies only to your company's invoices to its customers, never to Phoenix's VAT. Off by default."
+ },
+ {
+  "key": "v71.vat.enabled",
+  "ar": "تفعيل ضريبة القيمة المضافة",
+  "en": "Charge VAT"
+ },
+ {
+  "key": "v71.vat.rate",
+  "ar": "النسبة %",
+  "en": "Rate %"
+ },
+ {
+  "key": "v71.vat.number",
+  "ar": "الرقم الضريبي",
+  "en": "VAT number"
+ },
+ {
+  "key": "v71.vat.save",
+  "ar": "حفظ",
+  "en": "Save"
+ },
+ {
+  "key": "v71.vat.saved",
+  "ar": "تم الحفظ",
+  "en": "Saved"
  }
 ]

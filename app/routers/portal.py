@@ -3,6 +3,7 @@ Staff log in with a normal Wasaly account (POST /auth/login); corporate accounts
 import secrets
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -33,6 +34,19 @@ from . import merchant_api as MA
 router = APIRouter(prefix="/api/portal", tags=["partner-portal"])
 admin_router = APIRouter(prefix="/api/v1/admin/merchants", tags=["partner-portal-admin"])
 ROLES = ("OWNER", "MANAGER", "VIEWER")
+BILLING_URL = "https://id.phoenixsystems.online/billing"
+
+
+async def _users_limit(db, mid: str) -> tuple[int | None, int]:
+    """C-20261211-39: (limit, active users) from the HMAC-signed PCC tenant status (stored on the tenant); null limit = unlimited."""
+    m = await db.get(Merchant, mid)
+    lim = (((m.onboarding if m else None) or {}).get("limits") or {}).get("users")
+    n = (await db.execute(select(func.count()).select_from(MerchantMember).where(MerchantMember.merchant_id == mid,
+                                                                             MerchantMember.is_active.is_(True)))).scalar_one()
+    try:
+        return (None if lim is None else int(lim)), int(n)
+    except (TypeError, ValueError):
+        return None, int(n)
 GROUPS = {"searching": [S.SCHEDULED, S.PENDING, S.OFFERED, S.NO_DRIVER_AVAILABLE], "assigned": [S.ACCEPTED, S.DRIVER_ON_THE_WAY, S.ARRIVED_AT_PICKUP],
           "picked_up": [S.IN_PROGRESS, S.ARRIVED_AT_DESTINATION], "delivered": [S.COMPLETED], "cancelled": [S.CANCELLED], "failed": [S.EXPIRED]}
 
@@ -58,11 +72,15 @@ def _d(db_row) -> dict:
 async def me(user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     ms = (await db.execute(select(Merchant, MerchantMember.role).join(MerchantMember, MerchantMember.merchant_id == Merchant.id).where(
         MerchantMember.user_id == user.id, MerchantMember.is_active.is_(True), Merchant.is_active.is_(True)))).all()
+    off = (await db.execute(select(Merchant, MerchantMember.role).join(MerchantMember, MerchantMember.merchant_id == Merchant.id).where(
+        MerchantMember.user_id == user.id, MerchantMember.is_active.is_(True), Merchant.is_active.is_(False),
+        Merchant.pid_user_id.is_not(None)))).all()  # C-20261211-39: suspended by Phoenix 360 -> "not in your plan" screen, data kept
     cs = (await db.execute(select(Corporate, CorporateMember.role).join(CorporateMember, CorporateMember.corporate_id == Corporate.id).where(
         CorporateMember.user_id == user.id, CorporateMember.is_active.is_(True), Corporate.is_active.is_(True)))).all()
     return {"user": {"id": user.id, "name": user.full_name},
             "partners": [{"id": m.id, "name": m.name, "kind": m.kind, "role": r, "pricing_mode": m.pricing_mode} for m, r in ms],
-            "corporates": [{"id": c.id, "name": c.name, "role": r} for c, r in cs]}
+            "corporates": [{"id": c.id, "name": c.name, "role": r} for c, r in cs],
+            "suspended": [{"id": m.id, "name": m.name, "code": "APP_NOT_IN_PLAN", "billing_url": BILLING_URL} for m, _r in off]}
 
 
 @router.get("/merchants/{mid}/summary")
@@ -141,6 +159,39 @@ async def invoice(mid: str, month: str, user: User = Depends(customer_user), db:
     return await MA.merchant_invoice(mid, month, user, db)
 
 
+class CompanyVatIn(BaseModel):
+    vat_enabled: bool = False
+    vat_rate: Decimal | None = Field(default=None, ge=0, le=100)
+    vat_number: str | None = Field(default=None, max_length=40)
+
+
+def _vat_out(m: Merchant) -> dict:
+    return {"vat_enabled": bool(m.vat_enabled), "vat_rate": None if m.vat_rate is None else f"{m.vat_rate:.2f}", "vat_number": m.vat_number,
+            "source": "company"}  # C-20261211-45: never inherited from Phoenix (PCC tax.vat_enabled)
+
+
+@router.get("/merchants/{mid}/vat")
+async def company_vat(mid: str, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    m, _ = await _member(db, mid, user, ("OWNER", "MANAGER"))
+    return _vat_out(m)
+
+
+@router.put("/merchants/{mid}/vat")
+async def company_vat_set(mid: str, body: CompanyVatIn, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    """The company's own VAT for invoices to ITS customers. Off by default; can be switched on only with its own VAT number."""
+    m, _ = await _member(db, mid, user, ("OWNER",))
+    num = (body.vat_number or "").strip() or None
+    if body.vat_enabled and not num:
+        raise HTTPException(422, {"code": "VAT_NUMBER_REQUIRED", "message": "Enter your company's VAT number to switch VAT on."})
+    if body.vat_enabled and body.vat_rate is None:
+        raise HTTPException(422, {"code": "VAT_RATE_REQUIRED", "message": "Enter your company's VAT rate to switch VAT on."})
+    m.vat_enabled, m.vat_number = body.vat_enabled, num
+    m.vat_rate = body.vat_rate
+    audit(db, user.id, "COMPANY_VAT_SET", "merchant", mid, details={"vat_enabled": m.vat_enabled})
+    await db.commit()
+    return _vat_out(m)
+
+
 @router.get("/merchants/{mid}/webhook-log")
 async def webhook_log(mid: str, state: str | None = None, limit: int = 50, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     await _member(db, mid, user, ("OWNER", "MANAGER"))
@@ -204,7 +255,9 @@ class MemberIn(BaseModel):
 async def team(mid: str, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     await _member(db, mid, user, ("OWNER",))
     rows = (await db.execute(select(MerchantMember, User).join(User, User.id == MerchantMember.user_id).where(MerchantMember.merchant_id == mid))).all()
-    return {"items": [{"user_id": u.id, "name": u.full_name, "phone": u.phone, "role": mm.role, "is_active": mm.is_active} for mm, u in rows]}
+    lim, n = await _users_limit(db, mid)
+    return {"items": [{"user_id": u.id, "name": u.full_name, "phone": u.phone, "role": mm.role, "is_active": mm.is_active} for mm, u in rows],
+            "users_limit": lim, "users_active": n, "users_over": max(0, n - lim) if lim is not None else 0, "billing_url": BILLING_URL}
 
 
 async def _set_member(db, mid: str, phone: str, role: str) -> MerchantMember:
@@ -214,15 +267,11 @@ async def _set_member(db, mid: str, phone: str, role: str) -> MerchantMember:
     if not u:
         raise HTTPException(404, {"code": "USER_NOT_FOUND", "message": "The person must have a Wasaly account first"})
     mm = (await db.execute(select(MerchantMember).where(MerchantMember.merchant_id == mid, MerchantMember.user_id == u.id))).scalar_one_or_none()
-    if not mm or not mm.is_active:  # C-20261206-12: Phoenix 360 plan limit on users
-        from ..models import Merchant as _M
-        lim = ((( await db.get(_M, mid)).onboarding or {}).get("limits") or {}).get("users")
-        if lim is not None:
-            n = (await db.execute(select(func.count()).select_from(MerchantMember).where(MerchantMember.merchant_id == mid,
-                                                                                         MerchantMember.is_active.is_(True)))).scalar_one()
-            if n >= int(lim):
-                raise HTTPException(409, {"code": "PLAN_LIMIT_REACHED", "message": "Your plan allows no more users. Upgrade your plan.",
-                                          "limit": "users", "max": int(lim), "upgrade_url": "https://id.phoenixsystems.online/billing"})
+    if not mm or not mm.is_active:  # C-20261206-12 / C-20261211-39: block only NEW users; existing ones are never removed
+        lim, n = await _users_limit(db, mid)
+        if lim is not None and n >= lim:
+            raise HTTPException(409, {"code": "USERS_LIMIT_REACHED", "message": "Your Phoenix 360 plan has no free user seats.",
+                                      "limit": "users", "max": lim, "active": n, "upgrade_url": BILLING_URL})
     if mm:
         mm.role, mm.is_active = role, True
     else:
