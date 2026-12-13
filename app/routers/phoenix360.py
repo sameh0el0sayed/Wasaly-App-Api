@@ -43,6 +43,7 @@ from ..services import business_types as BTY
 from ..services import command
 from ..services import merchant as M
 from ..services import phoenix360 as P
+from ..services import theme_spec as TS
 from ..services.ratelimit import _hit, client_ip
 from .control import actor_dep, body_json, guard, pcc_audit
 
@@ -311,6 +312,23 @@ def _spec(items: list[TenantEntitlement], key: str | None):
     return next((i.spec for i in items if i.item_key == key), None) if key else None
 
 
+_THEME_WARNED: set = set()  # one alert per tenant/item per process
+
+
+def _theme_spec(items: list[TenantEntitlement], user: User, ref: str):
+    """C-20261213-12: the chosen theme as a safe v1 spec; an unusable spec falls back to the default theme (None)
+    and PCC gets one store.theme_invalid event."""
+    raw = _spec(items, user.theme_key)
+    if raw is None:
+        return None
+    spec = TS.normalize(raw)
+    if spec is None and (ref, user.theme_key) not in _THEME_WARNED:
+        _THEME_WARNED.add((ref, user.theme_key))
+        command.emit("warning", "store.theme_invalid", "Invalid store theme spec", f"{user.theme_key} for {ref}: default theme used.",
+                     {"tenant_id": ref, "key": user.theme_key})
+    return spec
+
+
 @router.get("/me/store")
 async def my_store(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     ref = await P.tenant_ref_for(db, user)
@@ -328,8 +346,10 @@ async def my_store(user: User = Depends(current_user), db: AsyncSession = Depend
                     "logo_url": ob.get("logo_url") or (ob.get("values") or {}).get("logo_url")}
     return {"tenant_id": ref, "account_url": P.ACCOUNT_URL, "store_url": P.STORE_URL, "public_page": page,
             "public_url": page["url"] if page else settings.public_url,
-            "owned": [{"key": i.item_key, "kind": i.kind, "spec": i.spec} for i in items],
-            "theme_key": user.theme_key, "qr_key": user.qr_key, "theme_spec": _spec(items, user.theme_key), "qr_spec": _spec(items, user.qr_key)}
+            "owned": [{"key": i.item_key, "kind": P.row_kind(i), "spec": TS.normalize(i.spec) if P.row_kind(i) == "theme" else i.spec}
+                      for i in items],
+            "theme_key": user.theme_key, "qr_key": user.qr_key, "theme_spec": _theme_spec(items, user, ref),
+            "qr_spec": _spec(items, user.qr_key)}
 
 
 class SelectionIn(BaseModel):
@@ -343,7 +363,7 @@ async def store_selection(body: SelectionIn, user: User = Depends(current_user),
     for fld, kind in (("theme_key", "theme"), ("qr_key", "qr")):
         if fld in body.model_fields_set:
             v = getattr(body, fld)
-            if v and (v not in items or items[v].kind != kind):
+            if v and (v not in items or P.row_kind(items[v]) != kind):
                 err(422, "ITEM_NOT_OWNED", "This item is not owned.", key=v)
             setattr(user, fld, v or None)
     await db.commit()
@@ -525,11 +545,18 @@ async def entitlements(tenant_id: str, request: Request, a: User = Depends(actor
             continue
         key = str(key)[:120]
         spec = it.get("spec") if isinstance(it, dict) and isinstance(it.get("spec"), dict) else None
+        # C-20261213-12: developer themes use keys like 'dev_<devid>_<slug>'; the kind comes from the item type or spec.
+        kind = P.item_kind(key, (it.get("type") or it.get("kind")) if isinstance(it, dict) else None, spec)
+        if kind == "theme" and spec is not None and TS.normalize(spec) is None:
+            command.emit("warning", "store.theme_invalid", "Invalid store theme spec", f"{key} for {ref}: default theme used.",
+                         {"tenant_id": ref, "key": key})
         if key in have:
             if spec:
                 have[key].spec = spec
+            if have[key].kind != kind and kind != "feature":
+                have[key].kind = kind
             continue
-        row = TenantEntitlement(tenant_ref=ref, item_key=key, kind=P.item_kind(key), spec=spec, source=str(b.get("source") or "pcc")[:30],
+        row = TenantEntitlement(tenant_ref=ref, item_key=key, kind=kind, spec=spec, source=str(b.get("source") or "pcc")[:30],
                                 invoice=(str(b["invoice"])[:60] if b.get("invoice") else None), created_at=utcnow())
         db.add(row)
         have[key] = row

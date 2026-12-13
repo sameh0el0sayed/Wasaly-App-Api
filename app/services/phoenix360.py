@@ -107,9 +107,19 @@ async def tenant_ref_for(db, user: User) -> str:
     return merchant_ref(row[0]) if row else f"u{user.id}"
 
 
-def item_kind(key: str) -> str:
+def item_kind(key: str, typ: str | None = None, spec=None) -> str:
+    if typ in ("addon", "theme", "qr"):
+        return typ
     p = key.split(".", 1)[0]
-    return p if p in ("addon", "theme", "qr") else "feature"
+    if p in ("addon", "theme", "qr"):
+        return p
+    from .theme_spec import looks_like_theme
+    return "theme" if looks_like_theme(spec) else "feature"
+
+
+def row_kind(row) -> str:
+    """Kind of a stored entitlement; older rows of developer themes ('dev_...') were saved as 'feature'."""
+    return item_kind(row.item_key, row.kind if row.kind != "feature" else None, row.spec)
 
 
 async def owned(db, tenant_ref: str) -> list[TenantEntitlement]:

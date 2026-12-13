@@ -14143,5 +14143,10 @@
   "key": "err.PROFILE_NOT_FOUND",
   "ar": "لم يتم العثور على الملف.",
   "en": "Profile not found."
+ },
+ {
+  "key": "store.theme.default",
+  "ar": "المظهر الافتراضي",
+  "en": "Default theme"
  }
 ]
