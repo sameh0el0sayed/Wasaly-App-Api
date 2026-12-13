@@ -14103,5 +14103,45 @@
   "key": "v71.vat.saved",
   "ar": "تم الحفظ",
   "en": "Saved"
+ },
+ {
+  "key": "v70.pp.title",
+  "ar": "الملف الشخصي العام",
+  "en": "Public profile"
+ },
+ {
+  "key": "v70.pp.f.photo",
+  "ar": "إظهار صورتي",
+  "en": "Show my photo"
+ },
+ {
+  "key": "v70.pp.f.business",
+  "ar": "إظهار نشاطي التجاري",
+  "en": "Show my business"
+ },
+ {
+  "key": "v70.pp.f.services",
+  "ar": "إظهار خدماتي",
+  "en": "Show my services"
+ },
+ {
+  "key": "v70.pp.f.ratings",
+  "ar": "إظهار تقييماتي",
+  "en": "Show my ratings"
+ },
+ {
+  "key": "v70.pp.f.phone",
+  "ar": "إظهار رقم هاتفي",
+  "en": "Show my phone number"
+ },
+ {
+  "key": "v70.pp.f.search_visible",
+  "ar": "السماح لمحركات البحث",
+  "en": "Allow search engines"
+ },
+ {
+  "key": "err.PROFILE_NOT_FOUND",
+  "ar": "لم يتم العثور على الملف.",
+  "en": "Profile not found."
  }
 ]

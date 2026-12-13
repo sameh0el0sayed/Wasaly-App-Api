@@ -54,6 +54,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     vip_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # Wasaly VIP customer subscription (C-20261211-11)
     ux_consent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # C-20261211-29: None = not asked yet, off until True
+    public_profile: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())  # C-20261213-02 /u/{pid}
+    public_fields: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # per-field toggles, see routers/public_profile.py
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)  # NULL after anonymization
     cpr_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)

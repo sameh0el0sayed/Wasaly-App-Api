@@ -15,7 +15,7 @@ AR = {"ا": "a", "أ": "a", "إ": "i", "آ": "a", "ب": "b", "ت": "t", "ث": "t
       "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "q",
       "ك": "k", "ل": "l", "م": "m", "ن": "n", "ه": "h", "ة": "a", "و": "w", "ي": "y", "ى": "a", "ئ": "e", "ؤ": "o", "ء": "", "ـ": ""}
 # First path segments the web, API and old links already use.
-RESERVED = {"api", "admin", "control", "webhooks", "t", "r", "health", "healthz", "auth", "assets", "legal", "privacy", "terms",
+RESERVED = {"api", "admin", "u", "control", "webhooks", "t", "r", "health", "healthz", "auth", "assets", "legal", "privacy", "terms",
             "store", "stores", "pos", "wasaly", "wasaly-api", "wasaly-admin", "delivery-api", "docs", "openapi.json", "pay", "app"}
 
 

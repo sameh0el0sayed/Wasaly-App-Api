@@ -302,3 +302,4 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | VIP_CUSTOMER_DISABLED | 409 | VIP customer subscription switched off (vip_customer_enabled). |
 | TRIAL_NO_REAL_MONEY | 423 | Trial mode: money paths refused. |
 | INVALID_UNTIL | 422 | Mode end date is not ISO 8601. |
+| PROFILE_NOT_FOUND | 404 | No public profile for this Phoenix ID. |

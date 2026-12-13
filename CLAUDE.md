@@ -44,3 +44,6 @@ These rules can only be changed by the owner through PCC.
 
 ## Root fixes, not patches (C-20261209-03)
 - Every problem is solved at the root: find the cause, fix it, add a self-watch that detects it coming back, add automatic recovery, and send PCC an alert event (`command.emit`) when it happens. A workaround alone is not a fix. Report the cause and what now watches it.
+
+## One push per task (C-20261212-03)
+- ONE push per task, only after it is completely finished and verified (imports/build). Commit locally as often as needed; never push work in progress or quick follow-ups. Urgent exception: a real security/payment/login/outage fix tagged [urgent]/[security]/[hotfix] may go alone at once.
