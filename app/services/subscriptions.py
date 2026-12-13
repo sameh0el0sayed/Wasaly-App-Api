@@ -83,11 +83,28 @@ async def on_paid(db: AsyncSession, payment: Payment) -> None:
         first = max(sub.starts_on or today, today)
     period = int((await settings_service.get_all(db))["subscription_period_days"])
     last = first + timedelta(days=period - 1)
+    from . import pcc_docs
+    await pcc_docs.receipt(db, sub, payment, first, last)  # PCC-stamped receipt (C-20261211-11)
+    if sub.contract_ref and sub.contract_status != "accepted":  # runs only after both parties accepted the contract
+        sub.paid_until, sub.starts_on, sub.status = last, first, "AWAITING_CONTRACT"
+        await notify(db, sub.customer_id, "SUBSCRIPTION_CONTRACT", "Accept the contract", "Accept the contract to start the subscription.")
+        return
     sub.paid_until, sub.status = last, "ACTIVE"
     await generate_trips(db, sub, first, last)
     await notify(db, sub.customer_id, "SUBSCRIPTION_ACTIVE", "تم تفعيل اشتراكك", f"ساري حتى {last.isoformat()}")
     if sub.driver_id:
         await notify(db, sub.driver_id, "SUBSCRIPTION_ASSIGNED", "اشتراك شهري جديد", f"اشتراك #{sub.id} حتى {last.isoformat()}")
+
+
+async def start_after_contract(db: AsyncSession, sub: Subscription) -> None:
+    """Both parties accepted: the paid period starts now (C-20261211-11)."""
+    first = max(sub.starts_on or today_bh(), today_bh())
+    sub.status = "ACTIVE"
+    if sub.paid_until and sub.paid_until >= first:
+        await generate_trips(db, sub, first, sub.paid_until)
+    await notify(db, sub.customer_id, "SUBSCRIPTION_ACTIVE", "Subscription active", f"Valid until {sub.paid_until}")
+    if sub.driver_id:
+        await notify(db, sub.driver_id, "SUBSCRIPTION_ASSIGNED", "New monthly subscription", f"Subscription #{sub.id}")
 
 
 async def cancel_future_trips(db: AsyncSession, sub_id: int) -> None:

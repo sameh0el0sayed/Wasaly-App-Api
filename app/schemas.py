@@ -113,6 +113,7 @@ class DocumentIn(BaseModel):
     document_type: str = Field(min_length=2, max_length=40)
     file_key: str
     expiry_date: date | None = None
+    document_number: str | None = Field(default=None, max_length=60)  # e.g. STUDENT_TRANSPORT_LICENSE number (C-20261211-11)
 
 
 class LicenseRenewIn(BaseModel):

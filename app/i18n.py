@@ -12,6 +12,9 @@ DEFAULT_LANGUAGE = "en"
 
 # (arabic, english). Placeholders: {name}. Order does not matter: every entry is anchored (^...$).
 PAIRS: list[tuple[str, str]] = [
+    # C-20261211-11 subscription contracts
+    ("وافق على العقد", "Accept the contract"), ("وافق على العقد لبدء الاشتراك.", "Accept the contract to start the subscription."),
+    ("الاشتراك مفعّل", "Subscription active"), ("اشتراك شهري جديد", "New monthly subscription"),
     # v20 wallet
     ("تم إيداع رصيد في محفظتك", "Funds were added to your wallet"), ("أُضيف {amt} إلى محفظتك.", "{amt} was added to your wallet."),
     ("تم خصم رصيد من محفظتك", "Funds were deducted from your wallet"), ("خُصم {amt} من محفظتك.", "{amt} was deducted from your wallet."),

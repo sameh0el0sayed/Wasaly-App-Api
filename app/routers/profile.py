@@ -138,7 +138,7 @@ async def upload_document(body: DocumentIn, user: User = Depends(current_user), 
         raise HTTPException(403, "Drivers only")
     await assert_owned(db, user.id, body.file_key)
     doc = VehicleDocument(vehicle_id=user.vehicle.id, document_type=body.document_type,
-                          file_path=body.file_key, expiry_date=body.expiry_date)
+                          file_path=body.file_key, expiry_date=body.expiry_date, document_number=body.document_number)
     db.add(doc)
     if user.account_status == AccountStatus.NEEDS_CORRECTION:
         user.account_status, user.status_reason = AccountStatus.PENDING_APPROVAL, None

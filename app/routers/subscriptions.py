@@ -118,10 +118,15 @@ async def admin_get(sub_id: int, admin: User = Depends(admin_user), db: AsyncSes
     return subscription_out(s, "admin")
 
 
-async def _driver(db, driver_id) -> User:
+async def _driver(db, driver_id, category: str | None = None) -> User:
     d = await db.get(User, driver_id)
     if not d or not d.driver_profile or d.account_status != AccountStatus.APPROVED:
         raise HTTPException(422, "driver_id must be an approved driver")
+    if category == "SCHOOL":  # C-20261211-11: never assign a school route without a valid Traffic Directorate licence
+        from ..services.pcc_docs import school_licence
+        if not school_licence(d):
+            raise HTTPException(422, {"code": "STUDENT_LICENCE_REQUIRED",
+                                      "message": "The driver has no approved, valid student transport licence."})
     return d
 
 
@@ -135,7 +140,7 @@ async def admin_quote(sub_id: int, body: SubscriptionQuoteIn, admin: User = Depe
         raise HTTPException(409, {"code": "NOT_QUOTABLE", "status": s.status})
     if not fits_decimals(body.monthly_price, s.currency_decimals):
         raise HTTPException(422, f"monthly_price allows at most {s.currency_decimals} decimals")
-    await _driver(db, body.driver_id)
+    await _driver(db, body.driver_id, s.category)
     old = await svc.open_payment(db, s)
     if old:  # re-quote replaces the unpaid payment
         if old.payment_status in ("PENDING_VERIFICATION",):
@@ -144,6 +149,10 @@ async def admin_quote(sub_id: int, body: SubscriptionQuoteIn, admin: User = Depe
         await db.flush()
     pay = await svc.quote(db, s, body.monthly_price, body.driver_id, body.starts_on or svc.today_bh())
     audit(db, admin.id, "SUBSCRIPTION_QUOTED", "subscription", s.id, details={"price": str(body.monthly_price), "driver_id": body.driver_id})
+    if s.category in ("SCHOOL", "WORK"):  # PCC issues the contract; both parties accept in the app
+        from ..services import pcc_docs
+        s.contract_ref = s.contract_status = None
+        await pcc_docs.issue(db, s)
     await db.commit()
     return {**subscription_out(s, "admin"), "payment_id": pay.id}
 
@@ -195,8 +204,12 @@ async def admin_change_driver(sub_id: int, driver_id: int, admin: User = Depends
     s = await db.get(Subscription, sub_id)
     if not s or s.status not in ("ACTIVE", "PAUSED", "QUOTED"):
         raise HTTPException(409, "Cannot change driver in this state")
-    await _driver(db, driver_id)
+    await _driver(db, driver_id, s.category)
     s.driver_id = driver_id
+    if s.category in ("SCHOOL", "WORK"):  # new driver -> new contract to accept
+        from ..services import pcc_docs
+        s.contract_ref = s.contract_status = None
+        await pcc_docs.issue(db, s)
     # Batch update unpaid payments for this subscription (avoids per-row save, but still a single UPDATE)
     await db.execute(
         update(svc.Payment).where(svc.Payment.subscription_id == s.id, svc.Payment.payment_status != "PAID")
@@ -227,7 +240,8 @@ async def admin_trips(sub_id: int, page=Depends(paging), admin: User = Depends(a
 
 @driver_router.get("/subscriptions")
 async def driver_subscriptions(user: User = Depends(driver_user), db: AsyncSession = Depends(get_db)):
-    rows = (await db.execute(select(Subscription).where(Subscription.driver_id == user.id, Subscription.status.in_(("ACTIVE", "PAUSED")))
+    rows = (await db.execute(select(Subscription).where(Subscription.driver_id == user.id,
+                                                        Subscription.status.in_(("ACTIVE", "PAUSED", "AWAITING_CONTRACT", "QUOTED")))
                              .order_by(Subscription.id.desc()))).scalars().all()
     return [subscription_out(s, "driver") for s in rows]
 
@@ -263,3 +277,61 @@ async def complete_sub_trip(trip_id: int, user: User = Depends(driver_user), db:
     t.status, t.completed_at = "COMPLETED", utcnow()
     await db.commit()
     return sub_trip_out(t)
+
+
+# ---------------- contract + receipts (C-20261211-11, issued by PCC) ----------------
+def _contract_view(s: Subscription) -> dict:
+    from ..config import settings as _cfg
+    from ..security import create_file_token
+    base = _cfg.public_url.rstrip("/")
+    return {"ref": s.contract_ref, "status": s.contract_status, "pdf_url": s.contract_pdf_url, "accepted_by": s.contract_parties or [],
+            "receipts": [{"receipt_no": r.get("receipt_no"), "period": r.get("period"),
+                          "url": f"{base}/api/files/download/{create_file_token(r['file_key'], minutes=30)}"} for r in (s.receipts or [])
+                         if r.get("file_key")]}
+
+
+async def _accept(db, s: Subscription, party: str, account_id: int) -> dict:
+    from ..services import pcc_docs
+    if not s.contract_ref:
+        raise HTTPException(409, {"code": "NO_CONTRACT", "message": "No contract has been issued for this subscription yet."})
+    r = await pcc_docs.accept(db, s, party, account_id)
+    if r["status"] not in (200, 201):
+        raise HTTPException(502, {"code": "CONTRACT_ACCEPT_FAILED", "message": "The contract could not be accepted. Try again later."})
+    if s.contract_status == "accepted" and s.status == "AWAITING_CONTRACT":
+        await svc.start_after_contract(db, s)
+    await db.commit()
+    return _contract_view(s)
+
+
+@router.get("/{sub_id}/contract")
+async def customer_contract(sub_id: int, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    return _contract_view(await _mine(db, user, sub_id))
+
+
+@router.post("/{sub_id}/contract/accept")
+async def customer_accept(sub_id: int, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    return await _accept(db, await _mine(db, user, sub_id), "customer", user.id)
+
+
+@driver_router.get("/subscriptions/{sub_id}/contract")
+async def driver_contract(sub_id: int, user: User = Depends(driver_user), db: AsyncSession = Depends(get_db)):
+    s = await db.get(Subscription, sub_id)
+    if not s or s.driver_id != user.id:
+        raise HTTPException(404, "Subscription not found")
+    return _contract_view(s)
+
+
+@driver_router.post("/subscriptions/{sub_id}/contract/accept")
+async def driver_accept(sub_id: int, user: User = Depends(driver_user), db: AsyncSession = Depends(get_db)):
+    s = await db.get(Subscription, sub_id)
+    if not s or s.driver_id != user.id:
+        raise HTTPException(404, "Subscription not found")
+    return await _accept(db, s, "driver", user.id)
+
+
+@admin_router.get("/{sub_id}/contract")
+async def admin_contract(sub_id: int, admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+    s = await db.get(Subscription, sub_id)
+    if not s:
+        raise HTTPException(404, "Subscription not found")
+    return _contract_view(s)

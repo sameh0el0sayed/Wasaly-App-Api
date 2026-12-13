@@ -4,6 +4,7 @@
 # phx-dir: /opt/wasaly-api
 # phx-health: https://wasaly.phoenixsystems.online/health
 # phx-rollback: yes
+# phx-compose: /opt/wasaly-api/docker-compose.yml (project wasaly-api, pinned by name: in the file)
 # Deploy plugin for Wasaly API, run by phx-deploy (owned by PCC): detaching, locking, renice, retry and cleanup are done by PCC, not here.
 # Usage: phx-deploy wasaly            -> deploy origin/master
 #        phx-deploy wasaly rollback   -> put the previous API image back (wasaly-api:previous), DB untouched

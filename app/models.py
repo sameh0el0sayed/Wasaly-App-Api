@@ -191,6 +191,7 @@ class VehicleDocument(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
     document_type: Mapped[str] = mapped_column(String(40))
+    document_number: Mapped[str | None] = mapped_column(String(60), nullable=True)  # C-20261211-11
     file_path: Mapped[str] = mapped_column(String(255))
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     review_status: Mapped[str] = mapped_column(String(20), default=ReviewStatus.PENDING)
@@ -581,6 +582,12 @@ class Subscription(Base):
     paid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     starts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     reject_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # C-20261211-11: contract issued by PCC (both parties accept before the subscription runs) + PCC receipts
+    contract_ref: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    contract_status: Mapped[str | None] = mapped_column(String(12), nullable=True)  # issued | accepted
+    contract_pdf_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    contract_parties: Mapped[list | None] = mapped_column(JSON, nullable=True)  # parties that accepted
+    receipts: Mapped[list | None] = mapped_column(JSON, nullable=True)  # [{receipt_no, file_key, amount, period}]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     driver: Mapped["User | None"] = relationship(foreign_keys=[driver_id], lazy="selectin")

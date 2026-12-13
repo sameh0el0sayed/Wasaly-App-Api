@@ -164,7 +164,24 @@ async def background_loop() -> None:
 
 
 @asynccontextmanager
+async def _wait_for_db() -> None:
+    """C-20261213-20: after a server reboot the DB may come up after the API; retry every 3 s for up to 2 min instead of exiting."""
+    from sqlalchemy import text
+
+    from .database import engine
+    for i in range(40):
+        try:
+            async with engine.connect() as c:
+                await c.execute(text("SELECT 1"))
+            return
+        except Exception:  # noqa: BLE001
+            log.warning("database not ready (try %s/40), retrying in 3 s", i + 1)
+            await asyncio.sleep(3)
+    raise RuntimeError("database not reachable after 2 minutes")
+
+
 async def lifespan(app: FastAPI):
+    await _wait_for_db()
     await bootstrap()
     from .services import command as _command
     _command.install_ring()
