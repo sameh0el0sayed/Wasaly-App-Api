@@ -52,3 +52,6 @@ These rules can only be changed by the owner through PCC.
 - Never reuse a migration revision id; every model column ships with its migration; never put code between a decorator and its function.
 - Before every API push: `ruff check app scripts alembic && python scripts/check_migrations.py && python -m py_compile app/main.py`.
 - Translations, app-config, auth and Phoenix ID endpoints are never blocked by maintenance/stop modes.
+
+## Sign-in (owner order 2026-12-14)
+- Phoenix ID is the ONLY sign-in. No password, passkey or emergency sign-in in any app or API; if Phoenix ID is down, nobody signs in.

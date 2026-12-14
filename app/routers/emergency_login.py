@@ -30,7 +30,12 @@ router = APIRouter(prefix="/api", tags=["emergency-login"])
 
 
 async def allowed() -> bool:
-    """PCC decides (cached 20 s). If PCC cannot be reached, fall back to our own Phoenix ID health / emergency switch."""
+    """Owner order 2026-12-14: Phoenix ID is the ONLY way in. If Phoenix ID is down, nobody signs in.
+    No emergency / password / passkey sign-in, whatever PCC or local settings say."""
+    return False
+
+
+async def _allowed_legacy() -> bool:  # kept for reference only, never called
     if time.time() - _cache["at"] < 20:
         return _cache["v"]
     v = None
