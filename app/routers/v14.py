@@ -34,15 +34,21 @@ async def _bump(db: AsyncSession) -> int:
 
 
 async def seed_translations() -> None:
-    """First start: load the bundled dictionary when the table is empty."""
+    """Every start: add the bundled keys the database does not have yet (root fix 2026-12-14:
+    it used to load only into an empty table, so keys added later showed as raw keys in the apps).
+    Existing rows are never overwritten, so admin edits stay."""
     if not SEED.exists():
         return
     async with SessionLocal() as db:
-        if (await db.execute(select(func.count()).select_from(Translation))).scalar_one():
-            return
+        have = set((await db.execute(select(Translation.key))).scalars().all())
+        added = 0
         for it in json.loads(SEED.read_text(encoding="utf-8")):
-            db.add(Translation(key=it["key"], ar=it.get("ar") or "", en=it.get("en") or ""))
-        await _bump(db)
+            if it.get("key") and it["key"] not in have:
+                db.add(Translation(key=it["key"], ar=it.get("ar") or "", en=it.get("en") or ""))
+                have.add(it["key"])
+                added += 1
+        if added:
+            await _bump(db)
         await db.commit()
 
 
