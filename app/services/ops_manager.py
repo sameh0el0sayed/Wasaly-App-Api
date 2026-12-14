@@ -112,12 +112,13 @@ async def build_report(db, hours: int = 24) -> dict:
          "no_driver_now": cnt.get(S.NO_DRIVER_AVAILABLE, 0), "completion_rate_pct": round(100 * done / total, 1) if total else None,
          "avg_minutes_to_accept": round(sum(accept) / len(accept), 1) if accept else None, "revenue": f"{Decimal(rev[0]):.3f}", "commission": f"{Decimal(rev[1]):.3f}",
          "by_service": by_service, "drivers_online": online, "open_findings": open_f}
-    txt = (f"تقرير العمليات لآخر {hours} ساعة: {total} طلب، المكتمل {done}"
-           + (f" ({m['completion_rate_pct']}%)" if total else "") + f"، الملغي {m['cancelled']}، المنتهي دون سائق {m['expired']}. "
-           f"الإيراد {m['revenue']} د.ب والعمولة {m['commission']} د.ب. "
-           + (f"متوسط زمن قبول الطلب {m['avg_minutes_to_accept']} دقيقة. " if accept else "")
-           + f"السائقون المتصلون الآن {online}. "
-           + (("ملاحظات مفتوحة: " + "، ".join(f"{k} ({v})" for k, v in open_f.items()) + ".") if open_f else "لا توجد ملاحظات مفتوحة."))
+    # English only in the API (language rules); clients translate from "metrics".
+    txt = (f"Operations report, last {hours} h: {total} orders, {done} completed"
+           + (f" ({m['completion_rate_pct']}%)" if total else "") + f", {m['cancelled']} cancelled, {m['expired']} expired with no driver. "
+           f"Revenue {m['revenue']} BHD, commission {m['commission']} BHD. "
+           + (f"Average time to accept {m['avg_minutes_to_accept']} min. " if accept else "")
+           + f"Drivers online now: {online}. "
+           + (("Open findings: " + ", ".join(f"{k} ({v})" for k, v in open_f.items()) + ".") if open_f else "No open findings."))
     return {"start": start, "end": end, "metrics": m, "text": txt}
 
 
