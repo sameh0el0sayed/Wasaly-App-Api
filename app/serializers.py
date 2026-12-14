@@ -141,6 +141,7 @@ def order_for_driver(o: Order) -> dict:
 def order_for_admin(o: Order) -> dict:
     d = order_base(o)
     d.update({
+        "test": bool(o.finance_test or o.is_test),  # C-20261214-03
         "customer": {"id": o.customer_id, "name": o.customer.full_name, "phone": o.customer.phone},
         "driver": ({"id": o.driver_id, "name": o.driver.full_name, "phone": o.driver.phone,
                     "vehicle": vehicle_public(o.driver.vehicle)} if o.driver else None),

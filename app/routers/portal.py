@@ -29,6 +29,7 @@ from ..models import (
 from ..security import hash_password
 from ..services import merchant as M
 from ..services.audit import audit
+from ..services.finance_test import real
 from . import merchant_api as MA
 
 router = APIRouter(prefix="/api/portal", tags=["partner-portal"])
@@ -91,7 +92,7 @@ async def summary(mid: str, user: User = Depends(customer_user), db: AsyncSessio
     base = select(Order.order_status, func.count()).join(MerchantDelivery, MerchantDelivery.order_id == Order.id).where(MerchantDelivery.merchant_id == mid)
     today = dict((await db.execute(base.where(MerchantDelivery.created_at >= day0).group_by(Order.order_status))).all())
     spend = (await db.execute(select(func.count(), func.coalesce(func.sum(Order.customer_total), 0)).join(MerchantDelivery, MerchantDelivery.order_id == Order.id).where(
-        MerchantDelivery.merchant_id == mid, Order.order_status == S.COMPLETED, Order.completed_at >= month0))).one()
+        MerchantDelivery.merchant_id == mid, Order.order_status == S.COMPLETED, Order.completed_at >= month0, real(Order)))).one()
     active = sum(n for st, n in (await db.execute(base.group_by(Order.order_status))).all() if st not in S.FINAL)
     return {"today": {g: sum(today.get(s, 0) for s in sts) for g, sts in GROUPS.items()}, "active_now": active,
             "month": {"delivered": spend[0], "total": f"{spend[1]:.3f}", "currency": "BHD"}}

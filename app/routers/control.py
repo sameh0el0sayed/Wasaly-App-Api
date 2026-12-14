@@ -31,6 +31,7 @@ from ..schemas import ReasonIn, ReinstateIn, SettingsPatch
 from ..security import encrypt
 from ..services import command, modes, settings_service
 from ..services.audit import audit
+from ..services.finance_test import real
 from ..services.notifications import notify
 from ..services.payments import finalize_paid
 from .admin import orders as admin_orders
@@ -162,22 +163,22 @@ async def metrics(request: Request, db: AsyncSession = Depends(get_db)):
     rate = await vat_rate(db)
     paid = (await db.execute(select(func.coalesce(func.sum(Payment.company_amount), 0), func.coalesce(func.sum(Payment.amount), 0))
                              .where(Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end,
-                                    or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).one()
+                                    real(Payment), or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).one()
     rev = money_row(paid[0], rate)
-    orders = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end))).scalar() or 0
-    cancelled = (await db.execute(select(func.count()).select_from(Order).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end,
+    orders = (await db.execute(select(func.count()).select_from(Order).where(real(Order), Order.created_at >= start, Order.created_at < end))).scalar() or 0
+    cancelled = (await db.execute(select(func.count()).select_from(Order).where(real(Order), Order.created_at >= start, Order.created_at < end,
                                                                                Order.order_status == S.CANCELLED))).scalar() or 0
-    active_c = (await db.execute(select(func.count(func.distinct(Order.customer_id))).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end))).scalar() or 0
-    active_d = (await db.execute(select(func.count(func.distinct(Order.driver_id))).where(Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end,
+    active_c = (await db.execute(select(func.count(func.distinct(Order.customer_id))).where(real(Order), Order.created_at >= start, Order.created_at < end))).scalar() or 0
+    active_d = (await db.execute(select(func.count(func.distinct(Order.driver_id))).where(real(Order), Order.created_at >= start, Order.created_at < end,
                                                                                           Order.driver_id.is_not(None)))).scalar() or 0
     signups = (await db.execute(select(func.count()).select_from(User).where(User.role.in_([Role.CUSTOMER, Role.DRIVER]),
                                                                             User.created_at >= start, User.created_at < end))).scalar() or 0
-    failed = (await db.execute(select(func.count()).select_from(Payment).where(Payment.payment_status.in_(["FAILED", "REJECTED"]),
+    failed = (await db.execute(select(func.count()).select_from(Payment).where(Payment.payment_status.in_(["FAILED", "REJECTED"]), real(Payment),
                                                                               Payment.updated_at >= start, Payment.updated_at < end))).scalar() or 0
-    mrr = (await db.execute(select(func.coalesce(func.sum(Subscription.commission), 0)).where(Subscription.status == "ACTIVE"))).scalar()
+    mrr = (await db.execute(select(func.coalesce(func.sum(Subscription.commission), 0)).where(Subscription.status == "ACTIVE", real(Subscription)))).scalar()
     online = (await db.execute(select(func.count()).select_from(DriverProfile).where(DriverProfile.is_online.is_(True)))).scalar() or 0
     waits = (await db.execute(select(Order.accepted_at, Order.driver_arrived_at).where(
-        Order.is_test.is_(False), Order.created_at >= start, Order.created_at < end, Order.accepted_at.is_not(None), Order.driver_arrived_at.is_not(None)))).all()
+        real(Order), Order.created_at >= start, Order.created_at < end, Order.accepted_at.is_not(None), Order.driver_arrived_at.is_not(None)))).all()
     avg_pick = round(sum((b - a).total_seconds() for a, b in waits) / len(waits) / 60, 1) if waits else 0
     return {"revenue_net": rev["net"], "vat": rev["vat"], "revenue_gross": rev["gross"], "active_customers": active_c, "active_tenants": active_d,
             "orders": orders, "mrr": m(mrr), "new_signups": signups, "failed_payments": failed,
@@ -196,7 +197,7 @@ async def revenue(request: Request, db: AsyncSession = Depends(get_db)):
     rate = await vat_rate(db)
     rows = (await db.execute(select(Payment.paid_at, Payment.company_amount).where(
         Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end,
-        or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).all()
+        real(Payment), or_(Payment.order_id.is_(None), Payment.order_id.notin_(select(Order.id).where(Order.is_test.is_(True))))))).all()
     buckets: dict[datetime, Decimal] = defaultdict(Decimal)
     for at, amt in rows:
         loc = at.astimezone(TZ)
@@ -514,7 +515,7 @@ OWNER_MAP = {
                 "cr_expiry": ("owner", "company_cr_expiry")},
 }
 # Sections PCC pushes to every subscriber system (C-20261203-03 B); stored as owner config, secrets encrypted. Any field accepted.
-OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp", "connect")  # connect.api_key: Phoenix Connect key for Wasaly
+OPEN_SECTIONS = ("launch", "promotion", "wa_ai", "otp_webhook", "smtp", "connect", "finance")  # finance.count_from (C-20261214-03)  # connect.api_key: Phoenix Connect key for Wasaly
 SECRET_HINTS = ("key", "secret", "password", "token")
 
 
@@ -574,6 +575,9 @@ async def unified_config(request: Request, a: User = Depends(actor_dep), db: Asy
     pcc_audit(db, a, "UNIFIED_CONFIG", "settings", "unified", details={"applied": applied})  # field names only, never values
     await db.commit()
     command.invalidate()
+    if "finance.count_from" in applied:  # C-20261214-03: re-flag test-period rows at once
+        from ..services import finance_test
+        await finance_test.watch("config")
     return {"applied": applied, "ignored": ignored}
 
 

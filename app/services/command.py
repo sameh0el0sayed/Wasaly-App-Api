@@ -280,6 +280,8 @@ async def watch_loop() -> None:
                          {"subscription_id": s_.id, "customer_id": s_.customer_id, "paid_until": s_.paid_until.isoformat()})
                 if len(_seen) > 5000:
                     _seen.clear()
+            from . import finance_test  # C-20261214-03 self-watch: test-period flag follows finance.count_from
+            await finance_test.watch()
             await asyncio.sleep(3480)
         except asyncio.CancelledError:
             raise

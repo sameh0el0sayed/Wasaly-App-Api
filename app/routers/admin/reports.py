@@ -29,10 +29,13 @@ REPORTS = ("summary", "orders_by_period", "per_driver", "per_area", "no_driver",
            "payments", "payouts", "subscriptions")
 
 
-async def build_report(db: AsyncSession, name: str, d_from: date, d_to: date, group: str = "day") -> list[dict]:
+async def build_report(db: AsyncSession, name: str, d_from: date, d_to: date, group: str = "day", show_test: bool = False) -> list[dict]:
+    """show_test=False (default) leaves out test-period rows (finance.count_from, C-20261214-03)."""
+    from ...services.finance_test import visible
     tz = ZoneInfo(settings.timezone)
     start, end = _local_start(d_from), _local_start(d_to + timedelta(days=1))
-    orders = (await db.execute(select(Order).where(Order.created_at >= start, Order.created_at < end).order_by(Order.id))).scalars().all()
+    orders = (await db.execute(select(Order).where(Order.created_at >= start, Order.created_at < end, visible(Order, show_test),
+                                                   True if show_test else Order.is_test.is_(False)).order_by(Order.id))).scalars().all()
     def fmt(v, o):  # money in the order's own currency
         return money(v, o.currency_decimals)
     if name == "summary":
@@ -113,19 +116,19 @@ async def build_report(db: AsyncSession, name: str, d_from: date, d_to: date, gr
                  "customer_total": fmt(o.customer_total, o), "driver_earning": fmt(o.driver_earning, o),
                  "price_adjusted": o.price_adjusted} for o in orders]
     if name == "payments":
-        rows = (await db.execute(select(Payment).where(Payment.created_at >= start, Payment.created_at < end).order_by(Payment.id))).scalars().all()
+        rows = (await db.execute(select(Payment).where(Payment.created_at >= start, Payment.created_at < end, visible(Payment, show_test)).order_by(Payment.id))).scalars().all()
         return [{"payment_id": p.id, "kind": p.kind, "order_id": p.order_id, "subscription_id": p.subscription_id, "customer_id": p.customer_id,
                  "currency": p.currency, "amount": money(p.amount, p.currency_decimals), "gateway_fee": money(p.gateway_fee, p.currency_decimals),
                  "driver_amount": money(p.driver_amount, p.currency_decimals), "company_amount": money(p.company_amount, p.currency_decimals),
-                 "method": p.payment_method, "status": p.payment_status, "paid_at": dt(p.paid_at), "created_at": dt(p.created_at)} for p in rows]
+                 "method": p.payment_method, "status": p.payment_status, "paid_at": dt(p.paid_at), "created_at": dt(p.created_at), "test": p.finance_test} for p in rows]
     if name == "payouts":
-        rows = (await db.execute(select(DriverPayout).where(DriverPayout.created_at >= start, DriverPayout.created_at < end).order_by(DriverPayout.id))).scalars().all()
+        rows = (await db.execute(select(DriverPayout).where(DriverPayout.created_at >= start, DriverPayout.created_at < end, visible(DriverPayout, show_test)).order_by(DriverPayout.id))).scalars().all()
         names = dict((await db.execute(select(User.id, User.full_name).where(User.id.in_({r.driver_id for r in rows} or [0])))).all())
         return [{"payout_id": r.id, "payment_id": r.payment_id, "driver_id": r.driver_id, "driver_name": names.get(r.driver_id), "currency": r.currency,
                  "amount": money(r.amount, r.currency_decimals), "status": r.status, "simulated": r.simulated, "reference": r.reference,
                  "failure_reason": r.failure_reason, "transferred_at": dt(r.transferred_at)} for r in rows]
     if name == "subscriptions":
-        rows = (await db.execute(select(Subscription).where(Subscription.created_at >= start, Subscription.created_at < end).order_by(Subscription.id))).scalars().all()
+        rows = (await db.execute(select(Subscription).where(Subscription.created_at >= start, Subscription.created_at < end, visible(Subscription, show_test)).order_by(Subscription.id))).scalars().all()
         return [{"subscription_id": x.id, "category": x.category, "customer_id": x.customer_id, "driver_id": x.driver_id, "status": x.status,
                  "currency": x.currency, "monthly_price": money(x.monthly_price, x.currency_decimals) if x.monthly_price is not None else None,
                  "customer_total": money(x.customer_total, x.currency_decimals) if x.customer_total is not None else None,
@@ -137,8 +140,8 @@ async def build_report(db: AsyncSession, name: str, d_from: date, d_to: date, gr
 
 @router.get("/reports/{name}")
 async def report(name: str, date_from: date = Query(...), date_to: date = Query(...), group: str = "day",
-                 format: str = "json", admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
-    rows = await build_report(db, name, date_from, date_to, group)
+                 format: str = "json", show_test: bool = False, admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+    rows = await build_report(db, name, date_from, date_to, group, show_test)
     if format == "json":
         return {"report": name, "from": date_from, "to": date_to, "rows": rows}
     cols = list(rows[0].keys()) if rows else []

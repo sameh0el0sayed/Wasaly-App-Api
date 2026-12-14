@@ -23,10 +23,12 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 # ---------------- orders ----------------
 @router.get("/orders")
 async def list_orders(status: str | None = None, customer_id: int | None = None, driver_id: int | None = None,
-                      order_id: int | None = None, date_from: date | None = None, date_to: date | None = None,
+                      order_id: int | None = None, date_from: date | None = None, date_to: date | None = None, show_test: bool = False,
                       page=Depends(paging), admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
     limit, offset = page
     stmt = select(Order)
+    if not show_test:  # C-20261214-03: test-period orders hidden unless "Show test data" is on
+        stmt = stmt.where(Order.finance_test.is_(False))
     if status:
         stmt = stmt.where(Order.order_status.in_([S.CANCELLED, S.EXPIRED]) if status == S.CANCELLED else Order.order_status == status)
     if customer_id:
