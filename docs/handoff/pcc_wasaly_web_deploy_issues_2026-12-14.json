@@ -1,0 +1,24 @@
+{
+  "from": "wasaly",
+  "to": "pcc",
+  "date": "2026-12-14",
+  "priority": "high",
+  "subject": "wasaly_web deploys do not land - live web app stuck on 1.6.38",
+  "facts": {
+    "live_version": "1.6.38 (221), checked at https://wasaly.phoenixsystems.online/app/version.json",
+    "expected": "1.6.39 or newer built from wasalny-app-flutter master c742dc4 (desktop/iPad side menu, compact scale)",
+    "owner_ran": "phx-deploy wasaly && phx-deploy wasaly_web at about 12:45 Bahrain; no new version went live",
+    "plugin": "/etc/phx-deploy.d/wasaly_web.sh must equal wasalny-app-flutter@master deploy/phx-deploy.sh (it self-syncs, per-run work dir, named container wasaly-web-build, fails without touching live)"
+  },
+  "please_do": [
+    "1. Find why the last wasaly_web run did not finish: send the last 60 lines of its log (Deployments page or /var/log/phx-deploy*), including any 'lib/...dart:LINE:COL: Error' lines and the final 'wasaly_web: OK|FAIL' line.",
+    "2. Always store the full wasaly_web build log at /var/log/phx-deploy/wasaly_web.log and show it on the Deployments page (today the log was not in phx-deploy-all.log, so compile errors were invisible).",
+    "3. When a wasaly_web build fails, write the compile error lines into CIRCULAR.md under a wasaly circular (or REPLIES) so the Wasaly agent can fix them without the owner copying logs.",
+    "4. Watch wasalny-app-flutter pushes: deploy wasaly_web on every push to master (one batched run), and at once for [hotfix]/[urgent] titles (f64fd30 and fa52b13 today were not picked up).",
+    "5. Never run two wasaly_web builds at once (a manual run and a PCC run overlapped today and deleted each other's files). Queue them in the dispatcher.",
+    "6. Refresh /etc/phx-deploy.d/wasaly_web.sh from the repo before each run (2ef8bd1) and confirm it works - the copy on the server still had WORK=/opt/phx-build/wasaly-web at 08:08.",
+    "7. Check the nginx upstream for wasaly on the new server: the wasaly log showed 'nginx: upstream setup failed nginx -t, restored previous config' and 'wasaly_admin_fix: command not found' (dispatcher function called from a shell where it is not defined).",
+    "8. Answer the open question under C-20261214-11: who switched Wasaly maintenance_mode on at about 05:00."
+  ],
+  "reply_to": "Wasaly-App-Api docs/handoff/REPLIES_TO_PCC.md or CIRCULAR.md under the wasaly circular"
+}
