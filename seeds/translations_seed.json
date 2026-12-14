@@ -14158,5 +14158,10 @@
   "key": "v72.login.sub",
   "en": "Sign in securely with your Phoenix ID",
   "ar": "سجّل الدخول بأمان عبر Phoenix ID"
+ },
+ {
+  "key": "audit.PHONE_VERIFIED_BY_ADMIN",
+  "en": "Phone verified by admin",
+  "ar": "تم توثيق الهاتف من المدير"
  }
 ]
