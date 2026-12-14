@@ -16,6 +16,7 @@ from ..models import Partner, PartnerPayout, PartnerStatement, Payment, User, Wa
 from ..serializers import dt
 from ..services import live_test, settings_service
 from ..services.audit import audit
+from ..services.finance_test import real
 from ..services.notifications import notify
 from ..services.payouts import transfer
 
@@ -132,10 +133,10 @@ async def month_profit(db: AsyncSession, period: str) -> dict:
     minus referral rewards credited in that month (revoked rewards are added back), never below zero."""
     start, end = _period_bounds(period)
     gross = Decimal((await db.execute(select(func.coalesce(func.sum(Payment.company_amount), 0)).where(
-        Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end))).scalar_one() or 0)
+        Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end, real(Payment)))).scalar_one() or 0)
     ref = Decimal((await db.execute(select(func.coalesce(func.sum(WalletEntry.amount), 0)).where(
         WalletEntry.kind.in_(("REFERRAL_INVITER", "REFERRAL_INVITEE", "REVOKED")),
-        WalletEntry.created_at >= start, WalletEntry.created_at < end))).scalar_one() or 0)
+        WalletEntry.created_at >= start, WalletEntry.created_at < end, real(WalletEntry)))).scalar_one() or 0)
     ref = max(Decimal(0), ref)
     net = max(Decimal(0), gross - ref)
     return {"period": period, "gross_commission": gross.quantize(Q), "referral_cost": ref.quantize(Q), "net_profit": net.quantize(Q)}
@@ -355,11 +356,11 @@ async def wallet_op(user_id: int, body: WalletOpIn, admin: User = Depends(admin_
 
 
 @admin_router.get("/users/{user_id}/wallet")
-async def wallet_view(user_id: int, limit: int = 30, offset: int = 0, admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+async def wallet_view(user_id: int, limit: int = 30, offset: int = 0, show_test: bool = False, admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
     u = await db.get(User, user_id)
     if not u:
         raise HTTPException(404, "User not found")
-    rows = (await db.execute(select(WalletEntry).where(WalletEntry.user_id == user_id).order_by(WalletEntry.id.desc())
+    rows = (await db.execute(select(WalletEntry).where(WalletEntry.user_id == user_id, True if show_test else WalletEntry.finance_test.is_(False)).order_by(WalletEntry.id.desc())
                              .limit(max(1, min(limit, 100))).offset(max(0, offset)))).scalars().all()
     return {"user_id": u.id, "balance": _m(u.wallet_balance),
-            "items": [{"id": w.id, "amount": _m(w.amount), "kind": w.kind, "note": w.note, "admin_id": w.admin_id, "created_at": dt(w.created_at)} for w in rows]}
+            "items": [{"id": w.id, "amount": _m(w.amount), "kind": w.kind, "note": w.note, "admin_id": w.admin_id, "created_at": dt(w.created_at), "test": w.finance_test} for w in rows]}

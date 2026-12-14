@@ -13,6 +13,7 @@ from ..constants import OrderStatus as S
 from ..database import SessionLocal
 from ..models import DriverProfile, OpsFinding, OpsReport, Order, ServiceQuote, utcnow
 from .audit import audit
+from .finance_test import real
 
 log = logging.getLogger("ops-manager")
 T = {"no_driver_min": 5, "no_driver_high_min": 10, "late_min": 20, "silent_min": 10, "long_trip_min": 60, "quote_wait_min": 30, "surge_orders": 5, "price_ratio": 4.0}
@@ -101,7 +102,7 @@ async def build_report(db, hours: int = 24) -> dict:
     total = sum(cnt.values())
     done = cnt.get(S.COMPLETED, 0)
     rev = (await db.execute(select(func.coalesce(func.sum(Order.customer_total), 0), func.coalesce(func.sum(Order.commission), 0)).where(
-        Order.order_status == S.COMPLETED, Order.completed_at >= start))).one()
+        Order.order_status == S.COMPLETED, Order.completed_at >= start, real(Order)))).one()
     accept = [(a - c).total_seconds() / 60 for c, a in (await db.execute(select(Order.created_at, Order.accepted_at).where(base, Order.accepted_at.is_not(None)).limit(5000))).all()]
     svc_col = func.coalesce(Order.service_code, "RIDES")  # one expression object: same bind param in SELECT and GROUP BY
     by_service = dict((await db.execute(select(svc_col, func.count()).where(base).group_by(svc_col))).all())

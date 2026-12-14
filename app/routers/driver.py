@@ -51,6 +51,7 @@ from ..services import price_increase as pi
 from ..services.audit import audit
 from ..services.dispatch import dispatch_order, expire_offers_and_orders, has_active_order, work_blockers
 from ..services.files import assert_owned
+from ..services.finance_test import real
 from ..services.notifications import notify
 from ..services.orders import close_pending_offers, transition
 from ..services.payments import apply_wallet, create_payment
@@ -489,7 +490,7 @@ async def earnings(user: User = Depends(driver_user), db: AsyncSession = Depends
     """Driver earnings per currency (after the platform commission, depending on commission_mode)."""
     rows = (await db.execute(select(Order.currency, Order.currency_decimals, func.coalesce(func.sum(Order.final_price), 0),
                                     func.coalesce(func.sum(Order.driver_earning), 0), func.count())
-                             .where(Order.driver_id == user.id, Order.order_status == S.COMPLETED)
+                             .where(Order.driver_id == user.id, Order.order_status == S.COMPLETED, real(Order))
                              .group_by(Order.currency, Order.currency_decimals))).all()
     return {"by_currency": [{"currency": c, "completed_trips": n, "trips_value": money(t, d), "driver_earning": money(e, d)}
                             for c, d, t, e, n in rows]}

@@ -12,6 +12,7 @@ from ..constants import OrderStatus as S
 from ..constants import Role
 from ..models import DriverProfile, Order, Partner, PartnerStatement, Payment, User, WalletEntry
 from . import settings_service
+from .finance_test import real
 
 Q = Decimal("0.001")
 CANCEL_LABELS = {
@@ -48,12 +49,12 @@ async def compute(db: AsyncSession, days: int, lang: str = "ar") -> dict:
     cur_name = s.get("currency_code", "BHD")
 
     created = (await db.execute(select(Order.created_at, Order.order_status, Order.cancelled_by_role, Order.customer_id)
-                                .where(Order.created_at >= prev, Order.created_at < end))).all()
+                                .where(Order.created_at >= prev, Order.created_at < end, real(Order)))).all()
     done = (await db.execute(
         select(Order.id, Order.completed_at, Order.customer_id, Order.driver_id, Order.actual_duration_seconds, Order.discount_amount,
                Payment.amount, Payment.company_amount, Payment.driver_amount)
         .outerjoin(Payment, (Payment.order_id == Order.id) & (Payment.payment_status == "PAID"))
-        .where(Order.order_status == S.COMPLETED, Order.completed_at >= prev, Order.completed_at < end))).all()
+        .where(Order.order_status == S.COMPLETED, Order.completed_at >= prev, Order.completed_at < end, real(Order)))).all()
     new_users = (await db.execute(select(User.created_at).where(User.role == Role.CUSTOMER, User.created_at >= prev, User.created_at < end))).scalars().all()
     refunds = (await db.execute(select(WalletEntry.created_at, WalletEntry.amount).where(
         WalletEntry.kind == "REFUND", WalletEntry.created_at >= prev, WalletEntry.created_at < end))).all()
@@ -108,7 +109,7 @@ async def compute(db: AsyncSession, days: int, lang: str = "ar") -> dict:
 
     # partners: share of the period's net profit; paid = statements marked paid in the period
     referral_cost = max(Decimal(0), Decimal((await db.execute(select(func.coalesce(func.sum(WalletEntry.amount), 0)).where(
-        WalletEntry.kind.in_(("REFERRAL_INVITER", "REFERRAL_INVITEE", "REVOKED")), WalletEntry.created_at >= start, WalletEntry.created_at < end))).scalar_one() or 0))
+        WalletEntry.kind.in_(("REFERRAL_INVITER", "REFERRAL_INVITEE", "REVOKED")), WalletEntry.created_at >= start, WalletEntry.created_at < end, real(WalletEntry)))).scalar_one() or 0))
     net_profit = max(Decimal(0), cur["commission"] - referral_cost)
     partners = []
     for p in (await db.execute(select(Partner).where(Partner.is_active.is_(True)).order_by(Partner.id))).scalars().all():
@@ -122,10 +123,10 @@ async def compute(db: AsyncSession, days: int, lang: str = "ar") -> dict:
     durations = [r.actual_duration_seconds for r in d if r.actual_duration_seconds]
     hours = Counter(r.completed_at.astimezone(tz).hour for r in d)
     mix = (await db.execute(select(Payment.payment_method, func.count(), func.coalesce(func.sum(Payment.amount), 0)).where(
-        Payment.kind == "ORDER", Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end).group_by(Payment.payment_method))).all()
+        Payment.kind == "ORDER", Payment.payment_status == "PAID", Payment.paid_at >= start, Payment.paid_at < end, real(Payment)).group_by(Payment.payment_method))).all()
     drivers_total = (await db.execute(select(func.count()).select_from(User).where(User.role == Role.DRIVER))).scalar_one()
     customers_total = (await db.execute(select(func.count()).select_from(User).where(User.role == Role.CUSTOMER))).scalar_one()
-    wallet_liability = Decimal((await db.execute(select(func.coalesce(func.sum(WalletEntry.amount), 0)))).scalar_one() or 0)
+    wallet_liability = Decimal((await db.execute(select(func.coalesce(func.sum(WalletEntry.amount), 0)).where(real(WalletEntry)))).scalar_one() or 0)
     driver_debt = Decimal((await db.execute(select(func.coalesce(func.sum(DriverProfile.debt_balance), 0)))).scalar_one() or 0)
     promo_cost = sum((Decimal(r.discount_amount or 0) for r in d), Decimal(0))
     investor = {

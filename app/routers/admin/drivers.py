@@ -13,6 +13,7 @@ from ...security import decrypt
 from ...serializers import money, user_public
 from ...services.audit import audit
 from ...services.dispatch import force_offline
+from ...services.finance_test import real
 from ...services.notifications import notify
 from .users import _target  # noqa: E402
 
@@ -75,7 +76,7 @@ async def get_driver_full(driver_id: int, reveal_cpr: bool = False, admin: User 
     d["last_location"] = {"lat": p.last_lat, "lng": p.last_lng} if p.last_lat is not None else None
     by_status = dict((await db.execute(select(Order.order_status, func.count()).where(Order.driver_id == u.id).group_by(Order.order_status))).all())
     earned = (await db.execute(select(func.coalesce(func.sum(Order.driver_earning), 0)).where(
-        Order.driver_id == u.id, Order.order_status == OrderStatus.COMPLETED))).scalar_one()
+        Order.driver_id == u.id, Order.order_status == OrderStatus.COMPLETED, real(Order)))).scalar_one()
     d["stats"] = {"orders_by_status": by_status, "total_orders": sum(by_status.values()), "total_earnings": money(earned)}
     d["corrections"] = [{"id": c.id, "field": c.field, "reason": c.reason, "status": c.status} for c in (await db.execute(
         select(ProfileChange).where(ProfileChange.user_id == u.id, ProfileChange.status.in_(["OPEN", "SUBMITTED", "PENDING_REVIEW"])).order_by(ProfileChange.id))).scalars()]

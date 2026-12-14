@@ -301,6 +301,7 @@ class Order(Base):
     service_area_id: Mapped[int | None] = mapped_column(ForeignKey("service_areas.id"), nullable=True)
     client_request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # synthetic stress-test order
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # never deleted; before finance.count_from (C-20261214-03)
     service_type: Mapped[str] = mapped_column(String(20))
     pickup_address: Mapped[str] = mapped_column(String(300))
     pickup_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -491,6 +492,7 @@ class Payment(Base):
     """Money owed by a customer for an order or a subscription period. All money goes to the COMPANY account first."""
     __tablename__ = "payments"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     kind: Mapped[str] = mapped_column(String(15), default="ORDER")  # ORDER | SUBSCRIPTION
     order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id"), index=True, nullable=True)
     subscription_id: Mapped[int | None] = mapped_column(ForeignKey("subscriptions.id"), index=True, nullable=True)
@@ -530,6 +532,7 @@ class DriverPayout(Base):
     """The driver's share, transferred from the company account after the payment is confirmed."""
     __tablename__ = "driver_payouts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), unique=True)
     driver_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 3))  # what is actually transferred (after debt_offset)
@@ -550,6 +553,7 @@ class Subscription(Base):
     """Monthly subscription for a fixed route (work / business / school). Holder = an approved customer (individual or parent)."""
     __tablename__ = "subscriptions"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     customer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     service_area_id: Mapped[int | None] = mapped_column(ForeignKey("service_areas.id"), nullable=True)
@@ -802,6 +806,7 @@ class Referral(Base):
 class WalletEntry(Base):
     __tablename__ = "wallet_entries"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 3))  # + credit / - spend
     kind: Mapped[str] = mapped_column(String(20))  # REFERRAL_INVITER | REFERRAL_INVITEE | REVOKED | SPEND | REFUND | ADMIN_CREDIT | ADMIN_DEBIT
@@ -852,6 +857,7 @@ class PartnerPayout(Base):
     """One transfer attempt of a partner statement (a FAILED attempt can be retried as a new row)."""
     __tablename__ = "partner_payouts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     statement_id: Mapped[int] = mapped_column(ForeignKey("partner_statements.id"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     status: Mapped[str] = mapped_column(String(15), default="PENDING", index=True)  # PENDING | TRANSFERRED | FAILED
@@ -1338,6 +1344,7 @@ class DriverPremiumPayment(Base):
     """Premium driver plan charge; paid on a PCC payment link (Phoenix Pay), confirmed by PCC."""
     __tablename__ = "driver_premium_payments"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     driver_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     plan_key: Mapped[str] = mapped_column(String(20))
     months: Mapped[int] = mapped_column(Integer)
@@ -1440,6 +1447,7 @@ class VipCustomerPayment(Base):
     """Wasaly VIP customer subscription payment (C-20261211-11): Phoenix Pay link confirmed by PCC, ref vipc:<id>."""
     __tablename__ = "vip_customer_payments"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    finance_test: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), index=True)  # before finance.count_from (C-20261214-03)
     customer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     plan_key: Mapped[str] = mapped_column(String(24))
     months: Mapped[int] = mapped_column(Integer)

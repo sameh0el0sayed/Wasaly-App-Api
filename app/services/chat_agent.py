@@ -17,6 +17,7 @@ from ..constants import Role
 from ..models import ChatAction, DriverPayout, Order, SavedPlace, User, utcnow
 from . import settings_service
 from .audit import audit
+from .finance_test import real
 
 ACTION_TTL = 600
 MAX_ACTIONS = 3
@@ -218,7 +219,7 @@ async def _read(ctx: Ctx, name: str, a: dict):
         from ..routers import driver
         out = await driver.earnings(u, db)
         wk = (await db.execute(select(func.coalesce(func.sum(Order.driver_earning), 0), func.count()).where(
-            Order.driver_id == u.id, Order.order_status == S.COMPLETED, Order.completed_at >= utcnow() - timedelta(days=7)))).one()
+            Order.driver_id == u.id, Order.order_status == S.COMPLETED, Order.completed_at >= utcnow() - timedelta(days=7), real(Order)))).one()
         out["last_7_days"] = {"driver_earning": str(wk[0]), "trips": wk[1]}
         return out
     if name == "get_balance_and_debt":

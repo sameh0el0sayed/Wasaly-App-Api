@@ -13,6 +13,7 @@ from ..deps import admin_user, customer_user
 from ..models import Corporate, CorporateMember, Order, User
 from ..schemas import OrderCreateIn
 from ..services.audit import audit
+from ..services.finance_test import real
 from .orders import create_order
 
 admin_router = APIRouter(prefix="/api/admin/corporates", tags=["corporate-admin"])
@@ -46,7 +47,7 @@ async def _member(db, corporate_id: int, user_id: int) -> CorporateMember | None
 
 async def month_used(db, corporate_id: int, start: datetime, end: datetime) -> Decimal:
     q = select(func.coalesce(func.sum(func.coalesce(Order.customer_total, Order.agreed_price, 0)), 0)).where(
-        Order.corporate_id == corporate_id, Order.order_status != S.CANCELLED, Order.created_at >= start, Order.created_at < end)
+        Order.corporate_id == corporate_id, Order.order_status != S.CANCELLED, Order.created_at >= start, Order.created_at < end, real(Order))
     return Decimal((await db.execute(q)).scalar_one())
 
 
