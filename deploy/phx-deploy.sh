@@ -95,6 +95,8 @@ docker compose up -d --no-deps --no-build --remove-orphans --wait --wait-timeout
 # 5) migrate with the new image BEFORE the new API starts, then recreate only the API
 FROM_REV=$(docker compose exec -T api alembic current 2>/dev/null | grep -o "^[0-9a-z_]*" | head -1 || true)
 docker compose run --rm --no-deps api alembic upgrade head   # prints "Running upgrade X -> Y" lines for PCC (expand-only migrations)
+# C-20261214-11: never start an API whose models need columns the database lacks (old API keeps serving)
+docker compose run --rm --no-deps api python scripts/check_migrations.py db || { step "schema check failed - API not switched"; exit 1; }
 
 TO_REV=$(docker compose run --rm --no-deps api alembic heads 2>/dev/null | grep -o "^[0-9a-z_]*" | head -1 || true)
 step "migrations: ${FROM_REV:-?} -> ${TO_REV:-?}"
