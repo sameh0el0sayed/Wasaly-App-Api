@@ -163,7 +163,6 @@ async def background_loop() -> None:
         await wakeup.dispatch.sleep(deadline)
 
 
-@asynccontextmanager
 async def _wait_for_db() -> None:
     """C-20261213-20: after a server reboot the DB may come up after the API; retry every 3 s for up to 2 min instead of exiting."""
     from sqlalchemy import text
@@ -180,6 +179,7 @@ async def _wait_for_db() -> None:
     raise RuntimeError("database not reachable after 2 minutes")
 
 
+@asynccontextmanager
 async def lifespan(app: FastAPI):
     await _wait_for_db()
     await bootstrap()
