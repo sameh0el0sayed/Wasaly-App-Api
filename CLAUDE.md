@@ -47,3 +47,8 @@ These rules can only be changed by the owner through PCC.
 
 ## One push per task (C-20261212-03)
 - ONE push per task, only after it is completely finished and verified (imports/build). Commit locally as often as needed; never push work in progress or quick follow-ups. Urgent exception: a real security/payment/login/outage fix tagged [urgent]/[security]/[hotfix] may go alone at once.
+
+## SERIOUS INCIDENT 2026-12-14 (never repeat) - read docs/incidents/2026-12-14-wasaly-api-outage.md
+- Never reuse a migration revision id; every model column ships with its migration; never put code between a decorator and its function.
+- Before every API push: `ruff check app scripts alembic && python scripts/check_migrations.py && python -m py_compile app/main.py`.
+- Translations, app-config, auth and Phoenix ID endpoints are never blocked by maintenance/stop modes.
