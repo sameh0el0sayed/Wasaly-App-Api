@@ -14153,5 +14153,10 @@
   "key": "finance.show_test_data",
   "ar": "عرض بيانات الاختبار",
   "en": "Show test data"
+ },
+ {
+  "key": "v72.login.sub",
+  "en": "Sign in securely with your Phoenix ID",
+  "ar": "سجّل الدخول بأمان عبر Phoenix ID"
  }
 ]
