@@ -66,7 +66,7 @@ MONEY_ALLOW = {"/api/payments/tap/webhook", "/api/admin/payments/{payment_id}/re
                "/api/driver/subscription-trips/{trip_id}/complete", "/api/admin/promo-codes", "/api/admin/promo-codes/{promo_id}",
                "/api/admin/partners/statements/generate"}
 _OPEN = ("/control/v1", "/health")
-_STOP_OPEN = ("/api/admin", "/api/v1/admin", "/api/auth", "/auth/phoenix-id", "/api/app-config", "/docs", "/openapi.json")
+_STOP_OPEN = ("/api/admin", "/api/v1/admin", "/api/auth", "/auth/phoenix-id", "/api/app-config", "/api/app/translations", "/app/translations", "/docs", "/openapi.json")
 _EM_OPEN = ("/api/auth/login", "/api/auth/phoenix-id/", "/auth/phoenix-id/", "/api/auth/token/refresh", "/api/auth/passkey/login/", "/api/auth/logout")
 
 

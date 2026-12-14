@@ -300,7 +300,7 @@ async def health_details():
     return out
 
 
-_MAINT_OPEN = ("/control/v1", "/health", "/api/admin", "/api/v1/admin", "/api/auth", "/auth/phoenix-id", "/api/app-config", "/docs", "/openapi.json", "/api/payments/tap")
+_MAINT_OPEN = ("/control/v1", "/health", "/api/admin", "/api/v1/admin", "/api/auth", "/auth/phoenix-id", "/api/app-config", "/api/app/translations", "/app/translations", "/docs", "/openapi.json", "/api/payments/tap")  # dictionary: the app must render its maintenance screen and admin login
 
 
 async def _maintenance_state() -> tuple[bool, str]:
