@@ -662,7 +662,8 @@ async def review_loop() -> None:
     next_review = loop.time()
     while True:
         from . import modes as _modes
-        if await _modes.emergency():  # emergency: background jobs are paused
+        from . import pid_guard as _pid
+        if await _modes.emergency() or _pid.down():  # emergency / Phoenix ID down (C-20261214-16): background jobs are paused
             await asyncio.sleep(10)
             continue
         remaining = max(0, int(next_review - loop.time()))

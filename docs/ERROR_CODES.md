@@ -306,3 +306,4 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | STUDENT_LICENCE_REQUIRED | 422 | School route: driver has no approved, valid STUDENT_TRANSPORT_LICENSE document. |
 | NO_CONTRACT | 409 | No PCC contract issued for this subscription yet. |
 | CONTRACT_ACCEPT_FAILED | 502 | PCC did not accept the contract acceptance; retry later. |
+| PHOENIX_ID_UNAVAILABLE | 503 | Phoenix ID failed 3 checks in a row: everything except /health, /control/v1, /api/public/phoenix-id/status and the app dictionary/config is refused until 2 good checks (C-20261214-16). |

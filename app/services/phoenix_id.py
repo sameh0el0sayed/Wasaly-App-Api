@@ -128,7 +128,7 @@ async def local_login_state() -> tuple[bool, str]:
     if (await command.owner_all()).get("phoenix_id_maintenance_login", "false") == "true":
         return True, "maintenance"
     if not await reachable() and _down_since["t"] and time.time() - _down_since["t"] >= 60:
-        return True, "phoenix_id_down"
+        return False, "phoenix_id_down"  # C-20261214-16: fail closed, never fall back to a local password login
     if await _emergency():
         return True, "emergency"
     return False, "sso_only"

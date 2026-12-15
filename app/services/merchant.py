@@ -177,7 +177,8 @@ async def _send(db, ev: MerchantWebhookEvent) -> None:
 async def webhook_loop() -> None:
     while True:
         from . import modes as _modes
-        if await _modes.emergency():  # emergency: background jobs are paused
+        from . import pid_guard as _pid
+        if await _modes.emergency() or _pid.down():  # emergency / Phoenix ID down (C-20261214-16): background jobs are paused
             await asyncio.sleep(10)
             continue
         try:

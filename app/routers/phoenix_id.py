@@ -34,6 +34,14 @@ LOGOUT_REDIRECTS = {"mobile": "online.phoenixsystems.wasaly:/logout", "admin_web
 LEGACY_REDIRECTS = {"https://wasaly.phoenixsystems.online/admin/auth/callback", "https://phoenixsystems.online/wasaly/auth/callback", "https://phoenixsystems.online/wasaly-admin/auth/callback"}
 
 
+# ------------------------------------------------------------------ fail-closed status (C-20261214-16) ----------
+@router.get("/api/public/phoenix-id/status")
+async def phoenix_id_status():
+    """Open while Phoenix ID is down: the apps poll it every 30 s to leave their 'Phoenix ID is unavailable' screen."""
+    from ..services import pid_guard
+    return pid_guard.status()
+
+
 # ------------------------------------------------------------------ public config for the apps ----------
 @router.get("/api/auth/phoenix-id/config")
 async def public_config():

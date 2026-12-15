@@ -122,7 +122,8 @@ async def background_loop() -> None:
     while True:
         deadline = None
         from .services import modes as _modes
-        if await _modes.emergency():  # emergency: no data-mutating background work
+        from .services import pid_guard as _pid
+        if await _modes.emergency() or _pid.down():  # emergency / Phoenix ID down (C-20261214-16): no data-mutating background work
             await asyncio.sleep(10)
             continue
         try:
@@ -202,7 +203,8 @@ async def lifespan(app: FastAPI):
         log.exception("store slug backfill skipped")
     from .services.modes import expiry_loop, install_trial_flags
     install_trial_flags()  # every worker flags trial orders (C-20261211-13)
-    tasks = []
+    from .services import pid_guard
+    tasks = [pid_guard.start()]  # C-20261214-16: in every API process (the fail-closed middleware reads its state)
     if settings.run_background_tasks:
         log.info("Background tasks enabled; AI review interval_seconds=%s", settings.ai_review_interval_seconds)
         tasks.append(asyncio.create_task(background_loop()))
@@ -219,6 +221,7 @@ async def lifespan(app: FastAPI):
     from .services import map_matching
     await map_matching.start()  # no-op unless MAP_MATCHING_ENABLED=true
     yield
+    pid_guard.stop()  # no watcher restart during shutdown
     for task in tasks:
         task.cancel()
     for task in tasks:
@@ -266,8 +269,10 @@ async def validation_handler(request: Request, exc: RequestValidationError):
 
 @app.get("/health", tags=["system"])
 async def health():
-    from .services import cache
-    return {"status": "ok", "version": APP_VERSION, "server_time": utcnow().isoformat(), "redis": await cache.ping()}
+    from .services import cache, pid_guard
+    pid_guard.ensure_running()
+    return {"status": "ok", "version": APP_VERSION, "server_time": utcnow().isoformat(), "redis": await cache.ping(),
+            "phoenix_id": pid_guard.status()["phoenix_id"]}
 
 
 _REQ = {"total": 0, "errors_5xx": 0, "slow_over_1s": 0, "latency_ms_sum": 0}  # in-process counters (reset on restart)
@@ -279,8 +284,10 @@ async def health_details():
     from sqlalchemy import text
 
     from .database import SessionLocal
-    from .services import cache, map_matching, osrm
-    out: dict = {"status": "ok", "server_time": utcnow().isoformat(), "requests": {**_REQ}}
+    from .services import cache, map_matching, osrm, pid_guard
+    g = pid_guard.STATE
+    out: dict = {"status": "ok", "server_time": utcnow().isoformat(), "requests": {**_REQ},
+                 "phoenix_id": {**pid_guard.status(), "fails_in_a_row": g["fails"], "last_error": g["last_error"], "watch_restarts": g["restarts"]}}
     t0 = time.time()
     try:
         async with SessionLocal() as s:
@@ -368,5 +375,7 @@ for r in (auth.router, auth.whatsapp_webhook_router, app_errors.router, app_erro
     app.include_router(r)
 
 from .services.api_prefix import ApiPrefixMiddleware  # noqa: E402
+from .services.pid_guard import PhoenixIdGuardMiddleware  # noqa: E402
 
+app.add_middleware(PhoenixIdGuardMiddleware)  # C-20261214-16 fail closed; inside ApiPrefix so it sees the canonical path
 app.add_middleware(ApiPrefixMiddleware, router=app.router)  # C-20261209-38: routes with and without /api
