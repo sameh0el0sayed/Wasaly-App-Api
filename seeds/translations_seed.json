@@ -14163,5 +14163,160 @@
   "key": "audit.PHONE_VERIFIED_BY_ADMIN",
   "en": "Phone verified by admin",
   "ar": "تم توثيق الهاتف من المدير"
+ },
+ {
+  "key": "pid.access_denied.text",
+  "ar": "حساب Phoenix ID هذا لا يملك صلاحية الدخول إلى وصلي. استخدم حساباً آخر.",
+  "en": "This Phoenix ID account has no access to Wasaly. Use another account."
+ },
+ {
+  "key": "pid.access_denied.button",
+  "ar": "استخدم حساباً آخر",
+  "en": "Use another account"
+ },
+ {
+  "key": "pid.sign_in_failed",
+  "ar": "لم يكتمل تسجيل الدخول عبر Phoenix ID. حاول مرة أخرى.",
+  "en": "Phoenix ID sign-in did not finish. Please try again."
+ },
+ {
+  "key": "pid.down.text",
+  "ar": "Phoenix ID غير متاح حالياً. سنعود قريباً.",
+  "en": "Phoenix ID is unavailable. We will be back shortly."
+ },
+ {
+  "key": "pid.down.auto",
+  "ar": "نعيد المحاولة تلقائياً كل 30 ثانية.",
+  "en": "We check again by ourselves every 30 seconds."
+ },
+ {
+  "key": "pid.down.retry",
+  "ar": "إعادة المحاولة",
+  "en": "Retry"
+ },
+ {
+  "key": "ai2.placeholder",
+  "ar": "تابع المحادثة…",
+  "en": "Continue the conversation…"
+ },
+ {
+  "key": "ai2.footer",
+  "ar": "قد يخطئ الذكاء الاصطناعي. تحقّق من الردود.",
+  "en": "AI can make mistakes. Double-check replies."
+ },
+ {
+  "key": "ai2.history",
+  "ar": "سجل المحادثات",
+  "en": "Chat history"
+ },
+ {
+  "key": "ai2.history_empty",
+  "ar": "لا توجد محادثات سابقة بعد.",
+  "en": "No previous chats yet."
+ },
+ {
+  "key": "ai2.feedback",
+  "ar": "ملاحظات",
+  "en": "Feedback"
+ },
+ {
+  "key": "ai2.feedback_title",
+  "ar": "كيف كانت هذه المحادثة؟",
+  "en": "How was this chat?"
+ },
+ {
+  "key": "ai2.feedback_up",
+  "ar": "مفيدة",
+  "en": "Helpful"
+ },
+ {
+  "key": "ai2.feedback_down",
+  "ar": "غير مفيدة",
+  "en": "Not helpful"
+ },
+ {
+  "key": "ai2.feedback_comment",
+  "ar": "أضف تعليقاً (اختياري)",
+  "en": "Add a comment (optional)"
+ },
+ {
+  "key": "ai2.feedback_send",
+  "ar": "إرسال الملاحظات",
+  "en": "Send feedback"
+ },
+ {
+  "key": "ai2.feedback_thanks",
+  "ar": "شكراً على ملاحظاتك",
+  "en": "Thanks for your feedback"
+ },
+ {
+  "key": "ai2.feedback_empty",
+  "ar": "ابدأ محادثة أولاً",
+  "en": "Start a chat first"
+ },
+ {
+  "key": "ai2.close",
+  "ar": "إغلاق",
+  "en": "Close"
+ },
+ {
+  "key": "ai2.copy",
+  "ar": "نسخ",
+  "en": "Copy"
+ },
+ {
+  "key": "ai2.copied",
+  "ar": "تم النسخ",
+  "en": "Copied"
+ },
+ {
+  "key": "ai2.send",
+  "ar": "إرسال",
+  "en": "Send"
+ },
+ {
+  "key": "ai2.stop",
+  "ar": "إيقاف",
+  "en": "Stop"
+ },
+ {
+  "key": "ai2.stopped",
+  "ar": "تم الإيقاف",
+  "en": "Stopped"
+ },
+ {
+  "key": "ai2.attach",
+  "ar": "إرفاق صورة",
+  "en": "Attach a photo"
+ },
+ {
+  "key": "ai2.photo_attached",
+  "ar": "صورة مرفقة",
+  "en": "Photo attached"
+ },
+ {
+  "key": "ai2.privacy_title",
+  "ar": "ما الذي يراه المساعد",
+  "en": "What the assistant can see"
+ },
+ {
+  "key": "ai2.privacy_body",
+  "ar": "يرى المساعد بيانات حسابك في وصلي فقط (طلباتك ومدفوعاتك وأماكنك المحفوظة) وموقعك التقريبي إذا سمحت بذلك. لا يرى بيانات المستخدمين الآخرين، ولا يغيّر أي شيء قبل أن تؤكّد بنفسك.",
+  "en": "The assistant sees only your own Wasaly account data (your orders, payments and saved places) and your approximate location if you allow it. It never sees other users' data and changes nothing until you confirm."
+ },
+ {
+  "key": "ai2.ok",
+  "ar": "حسناً",
+  "en": "OK"
+ },
+ {
+  "key": "ai2.step_thinking",
+  "ar": "أفكّر في طلبك",
+  "en": "Thinking about your request"
+ },
+ {
+  "key": "ai2.step_writing",
+  "ar": "أكتب الرد",
+  "en": "Writing the reply"
  }
 ]
