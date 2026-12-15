@@ -55,3 +55,10 @@ These rules can only be changed by the owner through PCC.
 
 ## Sign-in (owner order 2026-12-14)
 - Phoenix ID is the ONLY sign-in. No password, passkey or emergency sign-in in any app or API; if Phoenix ID is down, nobody signs in.
+
+## Test it yourself (C-20261214-31)
+- At the end of every task: run the import/build check of what changed, test the real behaviour with the cheapest real check (test client, local throwaway Postgres for migrations, local build), think about what else it breaks, fix, test again. After the PCC deploy check the live result once. The report always says what was tested, how, what passed and what could not be tested and why. No load tests or long suites on the shared server.
+
+## Backup freeze (C-20261215-01)
+- Before EVERY push read https://phoenixsystems.online/control-api/api/v1/public/freeze; if active is true, do not push: keep the work committed locally and push once it is false. A rejected push on a locked branch is the freeze: wait, never work around it (no new branch, no force push).
+- Schedule: weekly backup Friday 03:00 Bahrain (freeze from Thursday 03:00), monthly Google Drive upload first Friday 03:30; maintenance from PCC arrives as PUT /control/v1/mode with until and must end by itself.
