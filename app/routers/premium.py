@@ -160,15 +160,20 @@ async def payment_confirmed(request: Request, db: AsyncSession = Depends(get_db)
         x.charged_total = Decimal(str(b["charged"])) if b.get("charged") is not None else None
     except Exception:  # noqa: BLE001
         pass
-    start = p.premium_until if p.premium_until and p.premium_until > now else now
-    p.premium_until = start + timedelta(days=30 * x.months)
+    if p.premium_suspended_at:  # suspended by PCC (C-20261214-18): the paid time is kept for when it is activated again
+        p.premium_remaining_seconds = (p.premium_remaining_seconds or 0) + 30 * x.months * 86400
+        end = now + timedelta(seconds=p.premium_remaining_seconds)
+    else:
+        start = p.premium_until if p.premium_until and p.premium_until > now else now
+        p.premium_until = end = start + timedelta(days=30 * x.months)
+    p.premium_plan = x.plan_key
     p.tier_pending, p.premium_notified_days = None, None
     await db.commit()
-    until = p.premium_until.isoformat()
+    until = end.isoformat()
     command.emit("info", "driver.premium_paid", "Premium driver paid",
                  data={"driver_id": x.driver_id, "payment_id": x.id, "total": f3(x.total), "premium_until": until})
     from ..services.notifications import notify
-    await notify(db, x.driver_id, "PREMIUM_ACTIVE", "Premium driver", f"Payment received. You are a premium driver until {p.premium_until.date()}.",
+    await notify(db, x.driver_id, "PREMIUM_ACTIVE", "Premium driver", f"Payment received. You are a premium driver until {end.date()}.",
                  data={"premium_until": until, "receipt_url": x.receipt_url})
     await db.commit()
     return {"ok": True, "payment_id": x.id, "premium_until": until}

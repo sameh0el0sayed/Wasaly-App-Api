@@ -1,0 +1,41 @@
+{
+  "system": "wasaly",
+  "note": "PCC workspace refinements for Wasaly (served live at GET /control/v1/manifest). C-20261214-18: own Drivers page.",
+  "pcc_manifest": {
+    "version": 1,
+    "sections": [
+      {
+        "id": "drivers",
+        "label": "Drivers",
+        "label_ar": "السائقون",
+        "type": "drivers",
+        "perm": "tenants",
+        "list": {
+          "path": "drivers",
+          "title_key": "name",
+          "subtitle_key": "phone",
+          "params": {"page_size": 200},
+          "filters": [
+            {"key": "q", "type": "search", "label": "Search name, phone or plate"},
+            {"key": "status", "type": "select", "label": "Status", "options": [
+              {"value": "active", "label": "Active"}, {"value": "pending", "label": "Pending"},
+              {"value": "suspended", "label": "Suspended"}, {"value": "blocked", "label": "Blocked"}]}
+          ]
+        },
+        "detail": {"path": "drivers/{id}"},
+        "row_actions": [
+          {"id": "renew", "label": "Renew", "method": "POST", "path": "drivers/{id}/subscription", "perm": "tenants_act",
+           "body": {"action": "renew"}, "fields": [{"key": "days", "label": "Days", "type": "number", "default": 30}]},
+          {"id": "suspend", "label": "Suspend", "method": "POST", "path": "drivers/{id}/subscription", "perm": "tenants_act", "danger": true,
+           "body": {"action": "suspend"}, "fields": [{"key": "reason", "label": "Reason (the driver sees it)", "type": "textarea", "required": true}]},
+          {"id": "activate", "label": "Activate", "method": "POST", "path": "drivers/{id}/subscription", "perm": "tenants_act",
+           "body": {"action": "activate"}},
+          {"id": "change_plan", "label": "Change plan", "method": "POST", "path": "drivers/{id}/subscription", "perm": "tenants_act",
+           "body": {"action": "change_plan"}, "fields": [{"key": "plan", "label": "Plan", "type": "select", "required": true, "options": [
+             {"value": "premium_1m", "label": "Premium 1 month"}, {"value": "premium_2m", "label": "Premium 2 months"},
+             {"value": "premium_3m", "label": "Premium 3 months"}]}]}
+        ]
+      }
+    ]
+  }
+}

@@ -134,6 +134,12 @@ class DriverProfile(Base):
     tier_pending: Mapped[str | None] = mapped_column(String(30), nullable=True)  # premium_pending_payment while a premium link is open
     premium_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # premium driver while in the future
     premium_notified_days: Mapped[int | None] = mapped_column(Integer, nullable=True)  # last expiry reminder sent (7/3/1)
+    # C-20261214-18 (migration 0057): plan chosen by PCC + suspension. While suspended premium_until = suspension time and the
+    # time left is kept in premium_remaining_seconds; activate gives it back.
+    premium_plan: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    premium_suspended_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    premium_suspend_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    premium_remaining_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vip_status: Mapped[str | None] = mapped_column(String(12), nullable=True)  # PENDING | REVIEW | APPROVED | REJECTED | SUSPENDED
     vip_reason: Mapped[str | None] = mapped_column(String(60), nullable=True)
     vip_luxury: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # luxury car (current-year luxury earns the new-model fee)

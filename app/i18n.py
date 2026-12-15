@@ -218,6 +218,15 @@ PAIRS += [
     ("بلغ هذا الكود الحد الأقصى للاستخدام", "This code has reached its usage limit"),
 ]
 
+# C-20261214-18: driver subscription managed from PCC (the reason after "Reason:" is the owner's own text)
+PAIRS += [
+    ("تم إيقاف اشتراكك المميز", "Your premium subscription was suspended"),
+    ("أوقفت وصلي اشتراكك المميز.", "Wasaly suspended your premium subscription."),
+    ("السبب", "Reason"),
+    ("اشتراكك المميز مفعّل من جديد", "Your premium subscription is active again"),
+    ("أنت سائق مميز من جديد.", "You are a premium driver again."),
+]
+
 _EXACT: dict[str, str] = {}
 _TEMPLATES: list[tuple[re.Pattern, str]] = []
 for _ar, _en in PAIRS:

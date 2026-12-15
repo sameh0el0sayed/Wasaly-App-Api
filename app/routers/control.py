@@ -1,6 +1,7 @@
 """Phoenix Command & Control (PCC) contract: everything under /control/v1, signed with HMAC (see services/command.py).
 A thin layer over the existing admin functions; every mutation is audited with actor "phoenix-command"."""
 import json
+import re
 import time
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
@@ -28,7 +29,7 @@ from ..models import (
     utcnow,
 )
 from ..schemas import ReasonIn, ReinstateIn, SettingsPatch
-from ..security import encrypt
+from ..security import encrypt, normalize_phone
 from ..services import command, modes, settings_service
 from ..services.audit import audit
 from ..services.finance_test import real
@@ -240,6 +241,62 @@ async def tenant_detail(tid: int, db: AsyncSession = Depends(get_db)):
     subs = (await db.execute(select(Subscription).where(Subscription.customer_id == u.id).order_by(Subscription.id.desc()).limit(10))).scalars().all()
     return {**tenant_out(u), "detail": d, "subscriptions": [sub_out(s_, None) for s_ in subs], "last_activity": iso(u.last_seen_at),
             "usage": {"orders": len(d.get("recent_orders", [])), "login_count": u.login_count, "app_open_count": u.app_open_count}}
+
+
+# C-20261214-17: the owner edits a customer / driver from PCC. Wasaly users have a name, a phone and a language only;
+# the other PCC fields (business_*, cr/tax number, email, country, city, address) have no column here: validated, then ignored.
+TENANT_EDIT_FIELDS = ("name", "phone", "language")
+TENANT_IGNORED_FIELDS = ("business_name", "business_type", "cr_number", "tax_number", "email", "country", "city", "address")
+_E164 = re.compile(r"^\+[1-9]\d{7,14}$")
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def _bad(code: str, message: str, field: str):
+    raise HTTPException(422, {"code": code, "message": message, "field": field})
+
+
+@router.patch("/tenants/{tid}")
+async def tenant_edit(tid: str, request: Request, a: User = Depends(actor_dep), db: AsyncSession = Depends(get_db)):
+    b = await body_json(request)
+    uid = tid[1:] if tid.startswith("u") else tid
+    if not uid.isdigit():
+        raise HTTPException(404, {"code": "TENANT_NOT_FOUND", "message": "Tenant not found."})
+    u = await _user(db, int(uid))
+    # validation first (nothing is written when one field is wrong)
+    if b.get("email") not in (None, "") and not _EMAIL.match(str(b["email"]).strip()):
+        _bad("INVALID_EMAIL", "The e-mail address is not valid.", "email")
+    if b.get("country") not in (None, "") and not re.fullmatch(r"[A-Za-z]{2}", str(b["country"]).strip()):
+        _bad("INVALID_COUNTRY", "Country must be an ISO 3166-1 alpha-2 code (e.g. BH).", "country")
+    new: dict = {}
+    if "name" in b:
+        name = " ".join(str(b["name"] or "").split())
+        if not 2 <= len(name) <= 120:
+            _bad("INVALID_NAME", "The name must be 2 to 120 characters.", "name")
+        new["full_name"] = name
+    if "phone" in b:
+        raw = re.sub(r"[\s\-()]", "", str(b["phone"] or ""))
+        try:
+            if not _E164.match(raw):
+                raise ValueError
+            phone = normalize_phone(raw)
+        except ValueError:
+            _bad("INVALID_PHONE", "The phone must be in E.164 format with the Bahrain code (+973 and 8 digits).", "phone")
+        if phone != u.phone and (await db.execute(select(User.id).where(User.phone == phone, User.id != u.id))).first():
+            raise HTTPException(409, {"code": "PHONE_TAKEN", "message": "Another account already uses this phone number.", "field": "phone"})
+        new["phone"] = phone
+    if "language" in b:
+        lang = str(b["language"] or "").strip().lower()
+        if lang not in ("en", "ar"):
+            _bad("INVALID_LANGUAGE", "Language must be en or ar.", "language")
+        new["language"] = lang
+    changed = {k: [getattr(u, k), v] for k, v in new.items() if getattr(u, k) != v}
+    for k, (_old, v) in changed.items():
+        setattr(u, k, v)
+    ignored = sorted(k for k in b if k not in TENANT_EDIT_FIELDS)
+    pcc_audit(db, a, "TENANT_EDITED", "user", u.id, "edited by owner from PCC",
+              {"changed": changed, "ignored": ignored, "pcc_actor": request.headers.get("x-phoenix-actor", "")[:100]})
+    await db.commit()
+    return await tenant_detail(u.id, db)
 
 
 async def _apply_status(db: AsyncSession, a: User, u: User, status: str, reason: str | None) -> dict:
@@ -715,13 +772,14 @@ async def radar(db: AsyncSession = Depends(get_db)):
     return out
 
 
-@router.get("/drivers/{did}")
-async def driver_detail(did: int, db: AsyncSession = Depends(get_db)):
-    u = await _user(db, did, Role.DRIVER)
-    d = await admin_users.get_user(u.id, False, u, db)
-    avg = (await db.execute(select(func.avg(Rating.stars), func.count()).where(Rating.ratee_id == u.id))).one()
-    return {**tenant_out(u), "profile": d, "wallet_balance": m(u.wallet_balance), "debt_balance": m(u.driver_profile.debt_balance if u.driver_profile else 0),
-            "rating": {"average": round(float(avg[0] or 0), 2), "count": avg[1]}, "last_trips": d.get("recent_orders", [])[:20]}
+# GET /control/v1/drivers and /drivers/{id}: routers/control_drivers.py (C-20261214-18)
+
+
+@router.get("/manifest")
+async def manifest():
+    """PCC workspace refinements (sections merged by id into PCC's default manifest). Source: app/data/pcc_manifest.json."""
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[1] / "data" / "pcc_manifest.json").read_text(encoding="utf-8"))["pcc_manifest"]
 
 
 @router.post("/drivers/{did}/status")

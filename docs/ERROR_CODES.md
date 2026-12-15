@@ -307,3 +307,14 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | NO_CONTRACT | 409 | No PCC contract issued for this subscription yet. |
 | CONTRACT_ACCEPT_FAILED | 502 | PCC did not accept the contract acceptance; retry later. |
 | PHOENIX_ID_UNAVAILABLE | 503 | Phoenix ID failed 3 checks in a row: everything except /health, /control/v1, /api/public/phoenix-id/status and the app dictionary/config is refused until 2 good checks (C-20261214-16). |
+| INVALID_PHONE | 422 | PATCH /control/v1/tenants/{id}: phone is not E.164 with the Bahrain code (+973 and 8 digits). |
+| PHONE_TAKEN | 409 | PATCH /control/v1/tenants/{id}: another account already uses this phone. |
+| INVALID_EMAIL | 422 | PATCH /control/v1/tenants/{id}: e-mail not valid (Wasaly stores no e-mail; validated then ignored). |
+| INVALID_COUNTRY | 422 | PATCH /control/v1/tenants/{id}: country is not ISO 3166-1 alpha-2 (validated then ignored). |
+| INVALID_LANGUAGE | 422 | PATCH /control/v1/tenants/{id}: language is not en or ar. |
+| INVALID_NAME | 422 | PATCH /control/v1/tenants/{id}: name not 2-120 characters. |
+| INVALID_STATUS | 422 | GET /control/v1/drivers: status is not active, pending, suspended or blocked. |
+| INVALID_ACTION | 422 | POST /control/v1/drivers/{id}/subscription: action is not renew, suspend, activate or change_plan. |
+| INVALID_DAYS | 422 | POST /control/v1/drivers/{id}/subscription: days not 1-365. |
+| ALREADY_SUSPENDED | 409 | The driver subscription is already suspended. |
+| NO_ACTIVE_SUBSCRIPTION | 409 | Suspend asked for a driver without an active premium subscription. |
