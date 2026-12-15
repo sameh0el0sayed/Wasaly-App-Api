@@ -21,6 +21,11 @@ import httpx
 from fastapi.responses import JSONResponse
 
 log = logging.getLogger("phoenix_id.guard")
+if not log.handlers:  # the transition lines also reach the container log (docker logs), not only PCC's /control/v1/logs ring
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    log.addHandler(_h)
+    log.setLevel(logging.INFO)
 
 INTERVAL = 30
 TIMEOUT = 5
