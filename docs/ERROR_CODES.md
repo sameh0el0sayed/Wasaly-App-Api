@@ -318,3 +318,6 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | INVALID_DAYS | 422 | POST /control/v1/drivers/{id}/subscription: days not 1-365. |
 | ALREADY_SUSPENDED | 409 | The driver subscription is already suspended. |
 | NO_ACTIVE_SUBSCRIPTION | 409 | Suspend asked for a driver without an active premium subscription. |
+| INVALID_RATING | 422 | POST /api/chat/feedback: rating is not up or down. |
+| FEEDBACK_TARGET_REQUIRED | 422 | POST /api/chat/feedback: neither chat_id nor message_id sent. |
+| MESSAGE_NOT_FOUND | 404 | POST /api/chat/feedback: no such chat message (or not in this chat). |

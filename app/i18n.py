@@ -227,6 +227,22 @@ PAIRS += [
     ("أنت سائق مميز من جديد.", "You are a premium driver again."),
 ]
 
+# C-20261214-20: assistant progress steps (POST /api/chat/stream)
+PAIRS += [
+    ("قراءة بيانات حسابك", "Reading your account"),
+    ("التفكير في سؤالك", "Thinking about your question"),
+    ("كتابة الرد", "Writing the reply"),
+    ("العمل على طلبك", "Working on your request"),
+    ("مراجعة حسابك", "Checking your account"),
+    ("مراجعة طلباتك", "Checking your orders"),
+    ("تقدير التكلفة", "Estimating the cost"),
+    ("مراجعة مدفوعاتك", "Checking your payments"),
+    ("مراجعة أماكنك المحفوظة", "Checking your saved places"),
+    ("مراجعة بيانات عملك", "Checking your work details"),
+    ("تجهيز التغيير لتأكيدك", "Preparing the change for your confirmation"),
+    ("البحث عن الصفحة المناسبة", "Finding the right page"),
+]
+
 _EXACT: dict[str, str] = {}
 _TEMPLATES: list[tuple[re.Pattern, str]] = []
 for _ar, _en in PAIRS:
