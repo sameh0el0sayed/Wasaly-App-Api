@@ -1,4 +1,5 @@
 """Errors sent by the mobile apps, and the admin view of them."""
+import asyncio
 import json
 import time
 from collections import defaultdict, deque
@@ -104,6 +105,12 @@ async def report_errors(body: ErrorBatch, request: Request, user: User | None = 
             message=_cut(it.message or "", 4000), stack=_cut(it.stack, 12000), context=_context(it.context),
             occurred_at=_when(it.occurred_at), ip=_cut(ip, 64)))
     await db.commit()
+    from ..services import error_bank  # C-20261216-08: every app error report also goes to the PCC bank
+    seen = {}
+    for it in body.items:
+        code = error_bank.app_code(it.source or "unknown", it.error_type)
+        seen.setdefault(code, (code, it.level or "error", f"{it.source} / {it.error_type}: {_cut(it.message or '', 300)}"))
+    asyncio.create_task(error_bank.forward_app_errors(list(seen.values())))
     return {"stored": len(body.items)}
 
 

@@ -1,4 +1,5 @@
 """User activity: who is online, which devices, how often the app is used, consented location snapshots, retention."""
+import logging
 import time
 from datetime import timedelta
 
@@ -12,6 +13,8 @@ from .dispatch import force_offline
 _last_minute = 0.0
 _last_hour = 0.0
 _last_day = 0.0
+_last_bank = 0.0
+log = logging.getLogger("wasaly.activity")
 
 
 def is_online(last_seen_at, window_minutes: int, now=None) -> bool:
@@ -23,7 +26,7 @@ def is_online(last_seen_at, window_minutes: int, now=None) -> bool:
 
 async def sweep(db: AsyncSession) -> None:
     """Background: auto-offline idle drivers (setting) every minute, delete old history every hour."""
-    global _last_minute, _last_hour, _last_day
+    global _last_minute, _last_hour, _last_day, _last_bank
     t = time.time()
     if t - _last_minute < 60:
         return
@@ -38,6 +41,13 @@ async def sweep(db: AsyncSession) -> None:
             DriverProfile.is_online.is_(True), (User.last_seen_at.is_(None)) | (User.last_seen_at < cutoff)))).scalars().all()
         for uid in ids:
             await force_offline(db, uid)
+    if t - _last_bank >= 3600:  # C-20261216-07/08: backfill the PCC errors bank once (retried hourly until PCC accepts)
+        _last_bank = t
+        from .error_bank import backfill
+        try:
+            await backfill(db)
+        except Exception:  # noqa: BLE001 - never stop the activity tick
+            log.warning("errors bank backfill failed", exc_info=True)
     if t - _last_day >= 86400:
         _last_day = t
         from .account_deletion import anonymize_due
