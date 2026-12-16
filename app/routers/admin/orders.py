@@ -21,15 +21,11 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 # ---------------- orders ----------------
-@router.get("/orders")
-async def list_orders(status: str | None = None, customer_id: int | None = None, driver_id: int | None = None,
-                      order_id: int | None = None, date_from: date | None = None, date_to: date | None = None, show_test: bool = False,
-                      page=Depends(paging), admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
-    limit, offset = page
+def _filtered(status, customer_id, driver_id, order_id, date_from, date_to, show_test, q, with_status=True):
     stmt = select(Order)
     if not show_test:  # C-20261214-03: test-period orders hidden unless "Show test data" is on
         stmt = stmt.where(Order.finance_test.is_(False))
-    if status:
+    if status and with_status:
         stmt = stmt.where(Order.order_status.in_([S.CANCELLED, S.EXPIRED]) if status == S.CANCELLED else Order.order_status == status)
     if customer_id:
         stmt = stmt.where(Order.customer_id == customer_id)
@@ -37,10 +33,36 @@ async def list_orders(status: str | None = None, customer_id: int | None = None,
         stmt = stmt.where(Order.driver_id == driver_id)
     if order_id:
         stmt = stmt.where(Order.id == order_id)
+    q = (q or "").strip().lstrip("#")
+    if q:  # order number, or the customer's name / phone (C-20261215-05 filters)
+        cust = select(User.id).where(User.full_name.ilike(f"%{q}%") | User.phone.ilike(f"%{q}%"))
+        stmt = stmt.where((Order.id == int(q)) | Order.customer_id.in_(cust) if q.isdigit() and len(q) < 10 else Order.customer_id.in_(cust))
     if date_from:
         stmt = stmt.where(Order.created_at >= _local_start(date_from))
     if date_to:
         stmt = stmt.where(Order.created_at < _local_start(date_to + timedelta(days=1)))
+    return stmt
+
+
+@router.get("/orders/status-counts")
+async def order_status_counts(customer_id: int | None = None, driver_id: int | None = None, date_from: date | None = None,
+                              date_to: date | None = None, show_test: bool = False, q: str | None = None,
+                              admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+    """Counts per status for the filter chips (same filters as the list, without the status)."""
+    sub = _filtered(None, customer_id, driver_id, None, date_from, date_to, show_test, q).subquery()
+    rows = (await db.execute(select(sub.c.order_status, func.count()).group_by(sub.c.order_status))).all()
+    counts = {str(getattr(k, "value", k)): n for k, n in rows}
+    counts[str(S.CANCELLED)] = counts.get(str(S.CANCELLED), 0) + counts.pop(str(S.EXPIRED), 0)
+    counts["ALL"] = sum(n for k, n in counts.items())
+    return {"counts": counts}
+
+
+@router.get("/orders")
+async def list_orders(status: str | None = None, customer_id: int | None = None, driver_id: int | None = None,
+                      order_id: int | None = None, date_from: date | None = None, date_to: date | None = None, show_test: bool = False,
+                      q: str | None = None, page=Depends(paging), admin: User = Depends(admin_user), db: AsyncSession = Depends(get_db)):
+    limit, offset = page
+    stmt = _filtered(status, customer_id, driver_id, order_id, date_from, date_to, show_test, q)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     stmt = stmt.options(*order_admin_load_options())
     rows = (await db.execute(stmt.order_by(Order.id.desc()).limit(limit).offset(offset))).scalars().all()
