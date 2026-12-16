@@ -89,7 +89,8 @@ def to_xlsx(g: dict, lang: str) -> bytes:
     return buf.getvalue()
 
 
-def to_pdf(g: dict, lang: str) -> bytes:
+def to_pdf(g: dict, lang: str, doc: dict | None = None) -> bytes:
+    """doc = PCC register answer {doc_no, watermark, verify_url}: watermark + footer on every page (C-20261215-06)."""
     from reportlab.graphics.charts.lineplots import LinePlot
     from reportlab.graphics.shapes import Drawing
     from reportlab.lib import colors
@@ -166,5 +167,55 @@ def to_pdf(g: dict, lang: str) -> bytes:
     el += [Spacer(1, 8), Paragraph(s(_t("note", lang)), small)]
     buf = io.BytesIO()
     SimpleDocTemplate(buf, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=14 * mm, bottomMargin=14 * mm,
-                      title=_t("title", lang)).build(el)
+                      title=_t("title", lang)).build(el, **({"canvasmaker": _stamped_canvas(doc, A4, mm, colors), "onFirstPage": _watermark(doc, A4, colors),
+                                                   "onLaterPages": _watermark(doc, A4, colors)} if doc else {}))
     return buf.getvalue()
+
+
+def _watermark(doc: dict, size, colors):
+    """Diagonal 'ORIGINAL BY PHOENIX · <doc_no>' at 9% opacity, drawn before the page content (behind the text)."""
+    def draw(c, _doc_template):
+        w, h = size
+        c.saveState()
+        c.setFillColor(colors.HexColor("#1F3A5F"), alpha=0.09)
+        c.setFont("DV-B", 30)
+        c.translate(w / 2, h / 2)
+        c.rotate(45)
+        c.drawCentredString(0, 0, doc.get("watermark") or f"ORIGINAL BY PHOENIX · {doc['doc_no']}")
+        c.restoreState()
+    return draw
+
+
+def _stamped_canvas(doc: dict, size, mm, colors):
+    """Canvas that defers pages so the footer knows N: 'Doc No. <doc_no> · page n of N' + the verify link."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    class Stamped(Canvas):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            self._pages = []
+
+        def showPage(self):
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            n = len(self._pages)
+            for i, st in enumerate(self._pages, 1):
+                self.__dict__.update(st)
+                self._stamp(i, n)
+                super().showPage()
+            super().save()
+
+        def _stamp(self, i: int, n: int):
+            w, _h = size
+            self.saveState()
+            self.setFont("DV", 7)
+            self.setFillColor(colors.grey)
+            self.drawString(15 * mm, 8 * mm, f"Doc No. {doc['doc_no']} · page {i} of {n}")
+            url = doc.get("verify_url") or ""
+            if url:  # printed verify link (state is restored per page, so no click annotations here)
+                self.drawRightString(w - 15 * mm, 8 * mm, url)
+            self.restoreState()
+
+    return Stamped

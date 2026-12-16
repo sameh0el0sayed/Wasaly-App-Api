@@ -59,6 +59,7 @@ These rules can only be changed by the owner through PCC.
 ## Test it yourself (C-20261214-31)
 - At the end of every task: run the import/build check of what changed, test the real behaviour with the cheapest real check (test client, local throwaway Postgres for migrations, local build), think about what else it breaks, fix, test again. After the PCC deploy check the live result once. The report always says what was tested, how, what passed and what could not be tested and why. No load tests or long suites on the shared server.
 
-## Backup freeze (C-20261215-01)
-- Before EVERY push read https://phoenixsystems.online/control-api/api/v1/public/freeze; if active is true, do not push: keep the work committed locally and push once it is false. A rejected push on a locked branch is the freeze: wait, never work around it (no new branch, no force push).
-- Schedule: weekly backup Friday 03:00 Bahrain (freeze from Thursday 03:00), monthly Google Drive upload first Friday 03:30; maintenance from PCC arrives as PUT /control/v1/mode with until and must end by itself.
+## Backup freeze (C-20261215-01, C-20261215-04)
+- The backup/freeze day comes only from PCC > Backups via GET https://phoenixsystems.online/control-api/api/v1/public/freeze ({active, backup_at, from, schedule}); never hard-code a day or time.
+- Read it ONCE at session start (with the circulars) and note `from` and `backup_at`. On other days push normally; ONLY on the freeze date (from `from` until `backup_at` + 6 h) read it again before each push and push only if `active` is false. If it cannot be reached on the freeze date, do not push.
+- A push rejected on a locked branch is the freeze: wait, never work around it (no new branch, no force push). Maintenance from PCC arrives as PUT /control/v1/mode with `until` and must end by itself.

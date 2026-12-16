@@ -122,3 +122,21 @@ async def receipt(db: AsyncSession, s: Subscription, payment, period_start: date
         s.receipts = [*(s.receipts or []), {"receipt_no": no, "file_key": key, "period": [period_start.isoformat(), period_end.isoformat()]}]
     else:
         command.emit("warning", "subscription.receipt_failed", "Subscription receipt not issued", data={"subscription_id": s.id, "status": st})
+
+
+# ---------------------------------------------------------------- PCC document register (C-20261215-06) ----------
+async def issue_number(type_: str, title: str, party: str = "", replaces: str | None = None) -> dict | None:
+    """PCC alone issues 'ORIGINAL BY PHOENIX' numbers. Returns {doc_no, watermark, verify_url, issued_at} or None.
+
+    Never compute or reuse a number locally; on failure the caller must not produce the official document.
+    """
+    from .phoenix360 import pcc_call
+    payload = {"type": type_, "title": title[:200], "party": party[:200]}
+    if replaces:
+        payload["replaces"] = replaces
+    st, j = await pcc_call("POST", f"/sys360/{command.SYSTEM_CODE}/documents", payload=payload)
+    if st in (200, 201) and isinstance(j, dict) and j.get("doc_no"):
+        return {k: str(j.get(k) or "") for k in ("doc_no", "watermark", "verify_url", "issued_at")}
+    command.emit("warning", "document.number_failed", "PCC document number not issued",
+                 f"POST /sys360/{command.SYSTEM_CODE}/documents answered {st}", {"type": type_, "status": st})
+    return None

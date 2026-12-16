@@ -31,5 +31,10 @@ async def growth_export_file(format: str = Query("pdf", pattern="^(pdf|xlsx)$"),
     if format == "xlsx":
         body, mt = growth_export.to_xlsx(g, lang), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
-        body, mt = growth_export.to_pdf(g, lang), "application/pdf"
+        from ..services import pcc_docs
+        doc = await pcc_docs.issue_number("report", f"Wasaly growth & revenue report {g['from']} - {g['to']}", "Partners and investors")
+        if not doc:  # official report: only with a PCC register number (C-20261215-06)
+            raise HTTPException(503, {"code": "DOCUMENT_NUMBER_UNAVAILABLE", "message": "PCC could not issue the document number. Try again shortly."})
+        body, mt = growth_export.to_pdf(g, lang, doc), "application/pdf"
+        name = f"wasaly-growth-{g['from']}_{g['to']}-{doc['doc_no']}.pdf"
     return Response(body, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{name}"'})
