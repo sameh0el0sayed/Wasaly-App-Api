@@ -14428,5 +14428,195 @@
   "key": "v74.me.role.super_admin",
   "en": "Super admin",
   "ar": "المشرف العام"
+ },
+ {
+  "key": "v75.f.title",
+  "en": "Filters",
+  "ar": "الفلاتر"
+ },
+ {
+  "key": "v75.f.search",
+  "en": "Search",
+  "ar": "بحث"
+ },
+ {
+  "key": "v75.f.date",
+  "en": "Date",
+  "ar": "التاريخ"
+ },
+ {
+  "key": "v75.f.status",
+  "en": "Status",
+  "ar": "الحالة"
+ },
+ {
+  "key": "v75.f.any_time",
+  "en": "Any time",
+  "ar": "أي وقت"
+ },
+ {
+  "key": "v75.f.today",
+  "en": "Today",
+  "ar": "اليوم"
+ },
+ {
+  "key": "v75.f.7d",
+  "en": "7 days",
+  "ar": "7 أيام"
+ },
+ {
+  "key": "v75.f.month",
+  "en": "This month",
+  "ar": "هذا الشهر"
+ },
+ {
+  "key": "v75.f.custom",
+  "en": "Custom",
+  "ar": "مخصص"
+ },
+ {
+  "key": "v75.f.clear_all",
+  "en": "Clear all",
+  "ar": "مسح الكل"
+ },
+ {
+  "key": "v75.f.done",
+  "en": "Done",
+  "ar": "تم"
+ },
+ {
+  "key": "v75.fx.title",
+  "en": "Faults & UX",
+  "ar": "الأعطال وتجربة الاستخدام"
+ },
+ {
+  "key": "v75.fx.faults",
+  "en": "Faults",
+  "ar": "الأعطال"
+ },
+ {
+  "key": "v75.fx.ux",
+  "en": "User experience",
+  "ar": "تجربة الاستخدام"
+ },
+ {
+  "key": "v75.fx.copied",
+  "en": "Copied",
+  "ar": "تم النسخ"
+ },
+ {
+  "key": "v75.fx.copy_list",
+  "en": "Copy list",
+  "ar": "نسخ القائمة"
+ },
+ {
+  "key": "v75.fx.copy_row",
+  "en": "Copy row",
+  "ar": "نسخ السطر"
+ },
+ {
+  "key": "v75.fx.none",
+  "en": "No faults",
+  "ar": "لا توجد أعطال"
+ },
+ {
+  "key": "v75.fx.guest",
+  "en": "Guest",
+  "ar": "زائر"
+ },
+ {
+  "key": "v75.fx.code",
+  "en": "Code",
+  "ar": "الرمز"
+ },
+ {
+  "key": "v75.fx.message",
+  "en": "Message",
+  "ar": "الرسالة"
+ },
+ {
+  "key": "v75.fx.user",
+  "en": "User",
+  "ar": "المستخدم"
+ },
+ {
+  "key": "v75.fx.device",
+  "en": "Device",
+  "ar": "الجهاز"
+ },
+ {
+  "key": "v75.fx.app",
+  "en": "App / language",
+  "ar": "التطبيق / اللغة"
+ },
+ {
+  "key": "v75.fx.screen",
+  "en": "Screen",
+  "ar": "الشاشة"
+ },
+ {
+  "key": "v75.fx.trail",
+  "en": "Last steps",
+  "ar": "آخر الخطوات"
+ },
+ {
+  "key": "v75.fx.edit",
+  "en": "Edit",
+  "ar": "تعديل"
+ },
+ {
+  "key": "v75.fx.cause",
+  "en": "Cause",
+  "ar": "السبب"
+ },
+ {
+  "key": "v75.fx.fix",
+  "en": "Fix",
+  "ar": "الحل"
+ },
+ {
+  "key": "v75.fx.user_en",
+  "en": "User text (English)",
+  "ar": "نص المستخدم (إنجليزي)"
+ },
+ {
+  "key": "v75.fx.user_ar",
+  "en": "User text (Arabic)",
+  "ar": "نص المستخدم (عربي)"
+ },
+ {
+  "key": "v75.fx.save",
+  "en": "Save",
+  "ar": "حفظ"
+ },
+ {
+  "key": "v75.fx.saved",
+  "en": "Saved to the errors bank",
+  "ar": "تم الحفظ في بنك الأخطاء"
+ },
+ {
+  "key": "v75.fx.days",
+  "en": "{0} days",
+  "ar": "{0} يوم"
+ },
+ {
+  "key": "v75.fx.screens",
+  "en": "Screens",
+  "ar": "الشاشات"
+ },
+ {
+  "key": "v75.fx.flows",
+  "en": "Flows",
+  "ar": "المسارات"
+ },
+ {
+  "key": "v75.fx.screen_line",
+  "en": "{0} views · {1}s avg · {2} taps · {3} repeated taps · load {4} ms",
+  "ar": "{0} مشاهدة · {1} ث متوسط · {2} نقرة · {3} نقرات متكررة · تحميل {4} مللي ث"
+ },
+ {
+  "key": "v75.fx.flow_line",
+  "en": "{0} started · {1} finished · {2} abandoned",
+  "ar": "{0} بدأ · {1} أكمل · {2} ترك"
  }
 ]
