@@ -14348,5 +14348,85 @@
   "key": "admin.express_fee",
   "en": "Fastest driver fee (to the company)",
   "ar": "رسوم أسرع موصّل (للشركة)"
+ },
+ {
+  "key": "v74.err.number",
+  "en": "Error {0}",
+  "ar": "خطأ {0}"
+ },
+ {
+  "key": "v74.err.retry",
+  "en": "Please try again.",
+  "ar": "يرجى المحاولة مرة أخرى."
+ },
+ {
+  "key": "v74.me.title",
+  "en": "Account",
+  "ar": "الحساب"
+ },
+ {
+  "key": "v74.me.profile",
+  "en": "Profile",
+  "ar": "الملف الشخصي"
+ },
+ {
+  "key": "v74.me.language",
+  "en": "Language",
+  "ar": "اللغة"
+ },
+ {
+  "key": "v74.lang.en",
+  "en": "English",
+  "ar": "English"
+ },
+ {
+  "key": "v74.lang.ar",
+  "en": "العربية",
+  "ar": "العربية"
+ },
+ {
+  "key": "v74.me.security",
+  "en": "Security and devices",
+  "ar": "الأمان والأجهزة"
+ },
+ {
+  "key": "v74.me.notifications",
+  "en": "Notifications",
+  "ar": "الإشعارات"
+ },
+ {
+  "key": "v74.me.help",
+  "en": "Help and support",
+  "ar": "المساعدة والدعم"
+ },
+ {
+  "key": "v74.me.signout",
+  "en": "Sign out",
+  "ar": "تسجيل الخروج"
+ },
+ {
+  "key": "v74.me.signout_q",
+  "en": "Sign out of Wasaly?",
+  "ar": "تسجيل الخروج من وصلي؟"
+ },
+ {
+  "key": "v74.me.role.customer",
+  "en": "Customer",
+  "ar": "عميل"
+ },
+ {
+  "key": "v74.me.role.driver",
+  "en": "Driver",
+  "ar": "سائق"
+ },
+ {
+  "key": "v74.me.role.admin",
+  "en": "Admin",
+  "ar": "مشرف"
+ },
+ {
+  "key": "v74.me.role.super_admin",
+  "en": "Super admin",
+  "ar": "المشرف العام"
  }
 ]
