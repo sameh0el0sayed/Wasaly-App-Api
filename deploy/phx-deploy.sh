@@ -106,9 +106,23 @@ UPSTREAM=/etc/nginx/phx-upstreams/wasaly.conf
 BLUE_PORT=8003
 GREEN_PORT=${GREEN_PORT:-8013}
 GREEN=wasaly-api-green
-switch_to() { sed -i -E "s/127\.0\.0\.1:[0-9]+/127.0.0.1:$1/" "$UPSTREAM" && nginx -t && systemctl reload nginx; }
+# Root fix 2026-12-16: edit the upstream only together with a passing 'nginx -t'; on any failure the file is
+# restored at once (it was left pointing at the removed GREEN port, so the next nginx reload by anyone = 502).
+switch_to() {
+  cp -p "$UPSTREAM" "$UPSTREAM.phxbak"
+  sed -i -E "s/127\.0\.0\.1:[0-9]+/127.0.0.1:$1/" "$UPSTREAM"
+  if nginx -t >/dev/null 2>&1 && systemctl reload nginx; then rm -f "$UPSTREAM.phxbak"; return 0; fi
+  mv -f "$UPSTREAM.phxbak" "$UPSTREAM"; return 1
+}
+# Self-heal: our own upstream must always point at BLUE when no switch is running.
+[ -f "$UPSTREAM" ] && grep -q "127.0.0.1:$GREEN_PORT" "$UPSTREAM" && ! docker ps -q --filter "name=^$GREEN$" | grep -q . && \
+  sed -i -E "s/127\.0\.0\.1:[0-9]+/127.0.0.1:$BLUE_PORT/" "$UPSTREAM" && step "upstream repaired: pointed at the removed GREEN port, back to BLUE $BLUE_PORT"
 port_ok() { for _ in $(seq 1 24); do [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/health" || true)" = 200 ] && return 0; sleep 5; done; return 1; }
-if [ -f "$UPSTREAM" ]; then
+# Another system's broken nginx file must not block or roll back Wasaly: without a passing 'nginx -t'
+# no switch is possible, so the in-place recreate is used (a few seconds of restart instead of a failed deploy).
+NGINX_OK=1; nginx -t >/dev/null 2>&1 || NGINX_OK=0
+[ "$NGINX_OK" = 1 ] || { step "nginx -t fails (not a Wasaly file) - in-place recreate instead of blue-green"; nginx -t 2>&1 | grep -E "emerg|failed" | head -3 || true; }
+if [ -f "$UPSTREAM" ] && [ "$NGINX_OK" = 1 ]; then
   NEED=$(( (384 + 300) * 1024 ))
   for _ in $(seq 1 60); do [ "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -ge "$NEED" ] && break; sleep 10; done
   [ "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -ge "$NEED" ] || { step "FAIL memory guard - live version untouched"; echo "wasaly: FAIL memory guard (live API untouched)"; exit 1; }
@@ -125,7 +139,11 @@ if [ -f "$UPSTREAM" ]; then
     echo "wasaly: FAIL green health (live API untouched)"; exit 1
   fi
   step "GREEN healthy - SWITCH traffic to GREEN"
-  switch_to "$GREEN_PORT" || { docker rm -f "$GREEN" >/dev/null; echo "wasaly: FAIL nginx switch (live API untouched)"; exit 1; }
+  if ! switch_to "$GREEN_PORT"; then
+    docker rm -f "$GREEN" >/dev/null 2>&1 || true
+    step "nginx switch refused - upstream restored, in-place recreate instead"
+    docker compose up -d --no-deps --no-build --wait --wait-timeout 180 api
+  else
   sleep 20   # drain the old API
   if docker compose up -d --no-deps --no-build --wait --wait-timeout 180 api && port_ok "$BLUE_PORT"; then
     step "BLUE replaced by the new version, draining GREEN (20 s)"
@@ -136,9 +154,10 @@ if [ -f "$UPSTREAM" ]; then
     step "FAIL new compose API unhealthy - traffic stays on GREEN"
     echo "wasaly: FAIL new compose API unhealthy; traffic stays on $GREEN (port $GREEN_PORT)"; exit 1
   fi
+  fi
 else
-  step "in-place recreate (no blue-green for this system: $UPSTREAM not created by PCC yet)"
-  echo "blue-green: $UPSTREAM missing (PCC handoff); in-place recreate used"
+  step "in-place recreate (blue-green not possible now: no $UPSTREAM or nginx -t fails)"
+  echo "blue-green: not possible now (no upstream file or nginx -t fails); in-place recreate used"
   docker compose up -d --no-deps --no-build --wait --wait-timeout 180 api
 fi
 step "translations import"
