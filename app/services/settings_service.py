@@ -125,6 +125,9 @@ DEFAULTS = {
     # Wasaly VIP (owner 2026-12-04): trip price + vip_fee; vip_driver_share of it goes to the driver; a current-year luxury car adds
     # vip_new_model_fee (all to the driver). Cars: model year >= vip_min_year and a mid-size or larger model.
     "vip_fee": "5.000",
+    # Express / fastest driver (owner 2026-12-15): asked on every order; the whole fee goes to the company
+    "express_enabled": "true",
+    "express_fee": "0.500",
     "vip_driver_share": "2.000",
     "vip_new_model_fee": "1.000",
     "vip_min_year": "2020",

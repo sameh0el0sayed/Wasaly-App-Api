@@ -84,6 +84,7 @@ def order_base(o: Order) -> dict:
         "cargo_size_note": o.cargo_size_note,
         "cargo_weight_kg": money(o.cargo_weight_kg), "cargo_photo": o.cargo_photo,
         "vehicle_class": o.vehicle_class or "STANDARD", "vip_fee": money(o.vip_fee, o.currency_decimals) if o.vip_fee else None,
+        "express": bool(o.express), "express_fee": money(o.express_fee, o.currency_decimals) if o.express_fee else None,
         "customer_notes": o.customer_notes, "driver_instructions": o.driver_instructions,
         "created_at": dt(o.created_at), "accepted_at": dt(o.accepted_at),
         "driver_on_the_way_at": dt(o.driver_on_the_way_at), "driver_arrived_at": dt(o.driver_arrived_at),

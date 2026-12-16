@@ -170,6 +170,7 @@ class PromoPatch(BaseModel):
 
 class OrderCreateIn(PreferencesIn):
     vehicle_class: str | None = Field(default=None, max_length=20)
+    express: bool = False  # owner 2026-12-15: fastest driver for a fixed fee (asked on every trip)
     promo_code: str | None = Field(default=None, max_length=40)
     service_type: Literal["PERSON", "DELIVERY"]
     pickup_address: str = Field(min_length=2, max_length=300)

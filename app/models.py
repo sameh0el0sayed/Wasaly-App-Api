@@ -320,6 +320,9 @@ class Order(Base):
     vehicle_class: Mapped[str] = mapped_column(String(20), default="STANDARD", server_default="STANDARD")
     vip_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # Wasaly VIP: added to the customer total (+ new-model fee)
     vip_driver_share: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # part of vip_fee paid to the driver
+    # Express ("fastest driver", owner 2026-12-15): fixed fee on top, 100% to the company; nearest driver first, no offer cap
+    express: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    express_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     luggage_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     cargo_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     cargo_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)

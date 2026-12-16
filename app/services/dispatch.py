@@ -153,7 +153,9 @@ async def dispatch_order(db: AsyncSession, order: Order) -> int:
     """Creates timed offers (offer_ttl_seconds setting, default 10 s) for every eligible driver in the pickup area. Returns number of offers."""
     drivers = await eligible_drivers(db, order) if order.service_area_id else []
     matched = await cache.get_matched_locations([d.id for d in drivers]) if drivers else {}
-    drivers = rank_by_distance(drivers, order, await settings_service.get_all(db), matched)
+    s0 = await settings_service.get_all(db)
+    # Express: always nearest driver first (even if nearest-first is off) and no cap, so the fastest driver gets it
+    drivers = rank_by_distance(drivers, order, {**s0, "dispatch_nearest_first": "true"} if order.express else s0, matched)
     if not drivers:
         if order.order_status != S.NO_DRIVER_AVAILABLE:
             await transition(db, order, S.NO_DRIVER_AVAILABLE, None, "SYSTEM", "No eligible driver online in area")
@@ -161,7 +163,7 @@ async def dispatch_order(db: AsyncSession, order: Order) -> int:
                      "لم نجد سائقًا حتى الآن، يمكنك إعادة المحاولة أو إلغاء الطلب.", order.id)
         return 0
     s = await settings_service.get_all(db)
-    if int(s["offer_max_drivers"]) > 0:
+    if int(s["offer_max_drivers"]) > 0 and not order.express:
         drivers = drivers[:int(s["offer_max_drivers"])]
     ttl = int(s["offer_ttl_seconds"])
     now = utcnow()

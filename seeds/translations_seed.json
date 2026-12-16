@@ -14318,5 +14318,35 @@
   "key": "ai2.step_writing",
   "ar": "أكتب الرد",
   "en": "Writing the reply"
+ },
+ {
+  "key": "v73.express.title",
+  "en": "Fastest driver",
+  "ar": "أسرع موصّل"
+ },
+ {
+  "key": "v73.express.sub",
+  "en": "The nearest driver gets your order first, for +{0}",
+  "ar": "يصلك أقرب سائق أولًا مقابل +{0}"
+ },
+ {
+  "key": "v73.express.line",
+  "en": "Fastest driver",
+  "ar": "أسرع موصّل"
+ },
+ {
+  "key": "v73.express.badge",
+  "en": "Express",
+  "ar": "سريع"
+ },
+ {
+  "key": "admin.express_enabled",
+  "en": "Fastest driver option",
+  "ar": "خيار أسرع موصّل"
+ },
+ {
+  "key": "admin.express_fee",
+  "en": "Fastest driver fee (to the company)",
+  "ar": "رسوم أسرع موصّل (للشركة)"
  }
 ]
