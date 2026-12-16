@@ -14,7 +14,7 @@ from ..constants import Role
 from ..database import get_db
 from ..deps import current_user, super_admin_user
 from ..models import OwnerConfig, User, utcnow
-from ..security import encrypt, normalize_phone
+from ..security import decrypt, encrypt, normalize_phone
 from ..serializers import user_public
 from ..services import command, kyc, sessions
 from ..services import phoenix_id as pid
@@ -73,6 +73,39 @@ async def _claims_and_info(token: str) -> tuple[dict, dict]:
     except Exception:  # noqa: BLE001
         info = {}
     return claims, info
+
+
+def role_from_claims(roles) -> str:
+    """Phoenix ID gives every new Wasaly account customer + driver by default (client default_signup_roles), so both
+    together mean a customer. Only a driver-only sign-up (the driver path) creates a driver; customers can still apply
+    to drive inside the app (2026-12-16 fix: new customers were created as pending drivers and locked out of the web)."""
+    roles = roles or []
+    if "owner" in roles or "admin" in roles:
+        return Role.ADMIN
+    if "driver" in roles and "customer" not in roles:
+        return Role.DRIVER
+    return Role.CUSTOMER
+
+
+async def _undo_placeholder_driver(db: AsyncSession, user: User, claims: dict) -> None:
+    """Repairs accounts auto-created as drivers by the old rule: a Phoenix-ID-created driver with only the placeholder
+    profile (no licence number, no vehicle, no application) whose claims also say customer becomes an approved customer."""
+    from ..constants import AccountStatus
+    from ..models import AdminAuditLog, DriverProfile, Vehicle
+    if user.role != Role.DRIVER or role_from_claims(claims.get("roles")) != Role.CUSTOMER:
+        return
+    auto = (await db.execute(select(AdminAuditLog.id).where(AdminAuditLog.action == "PHOENIX_ID_AUTO_CREATED", AdminAuditLog.entity_id == str(user.id))
+                             .limit(1))).first()
+    if not auto:
+        return
+    prof = (await db.execute(select(DriverProfile).where(DriverProfile.user_id == user.id))).scalar_one_or_none()
+    if prof and decrypt(prof.license_number_encrypted or "") not in ("", None):
+        return
+    if (await db.execute(select(Vehicle.id).where(Vehicle.driver_id == user.id))).first():
+        return
+    user.role, user.account_status = Role.CUSTOMER, AccountStatus.APPROVED
+    audit(db, user.id, "PHOENIX_ID_ROLE_REPAIRED", "user", user.id, details={"from": "DRIVER", "to": "CUSTOMER"})
+    log.warning("phoenix id: user %s repaired from placeholder driver to customer", user.id)
 
 
 def _check_role(user: User, claims: dict) -> None:
@@ -151,7 +184,7 @@ async def _create_from_claims(db: AsyncSession, claims: dict, info: dict) -> Use
     from ..security import hash_password
     src = {**info, **claims}
     roles = src.get("roles") or []
-    role = Role.ADMIN if ("owner" in roles or "admin" in roles) else Role.DRIVER if "driver" in roles else Role.CUSTOMER
+    role = role_from_claims(roles)
     phone = None
     if src.get("phone_number") or src.get("phone"):
         try:
@@ -217,6 +250,7 @@ async def _login(access_token: str, device_id, request: Request, db: AsyncSessio
     await _modes.deny_end_user(user)
     if user.account_status in ("DELETED", "BANNED"):
         raise HTTPException(403, {"code": "ACCOUNT_" + user.account_status, "reason": user.status_reason})
+    await _undo_placeholder_driver(db, user, claims)
     _check_role(user, claims)
     if user.phoenix_sub is None:
         user.phoenix_sub = sub

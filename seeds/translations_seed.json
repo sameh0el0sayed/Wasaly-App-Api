@@ -14618,5 +14618,20 @@
   "key": "v75.fx.flow_line",
   "en": "{0} started · {1} finished · {2} abandoned",
   "ar": "{0} بدأ · {1} أكمل · {2} ترك"
+ },
+ {
+  "key": "v76.web_driver_only",
+  "en": "The driver app runs on phones only",
+  "ar": "تطبيق السائق يعمل على الجوال فقط"
+ },
+ {
+  "key": "v76.web_driver_only_sub",
+  "en": "Receiving offers and live location need the Wasaly mobile app. Download it to continue as a driver.",
+  "ar": "استقبال العروض وتتبّع الموقع يحتاجان تطبيق وصلي على الجوال. نزّل التطبيق لتكمل كسائق."
+ },
+ {
+  "key": "v76.get_app",
+  "en": "Get the app",
+  "ar": "نزّل التطبيق"
  }
 ]
