@@ -24,7 +24,7 @@ DEFAULTS = {
     "license_expiry_warn_days": "30,7,1",
     "license_expiry_block_offers": "true",
     "analytics_enabled": "true",
-    "analytics_retention_days": "180",
+    "analytics_retention_days": "90",  # C-20261216-07: raw events 90 days
     "license_job_last_run": "",
     "partners_last_generated": "",
     "whatsapp_verification_required": "false",

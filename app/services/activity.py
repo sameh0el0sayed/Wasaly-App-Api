@@ -54,6 +54,11 @@ async def sweep(db: AsyncSession) -> None:
         await anonymize_due(db)
         from ..routers.app_errors import purge_old
         await purge_old(db)
+        from ..routers.faults_ux import daily_summary
+        try:
+            await daily_summary(db)
+        except Exception:  # noqa: BLE001 - the summary must never stop the activity tick
+            log.warning("faults/UX daily summary failed", exc_info=True)
     if t - _last_hour >= 3600:
         _last_hour = t
         old = utcnow() - timedelta(days=int(s["activity_retention_days"]))
