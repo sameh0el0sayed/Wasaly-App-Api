@@ -260,7 +260,22 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
         body["code"] = det.get("code")
         if det.get("message"):
             body["message"] = det["message"]
+    from .services import error_bank
+    if error_bank.is_fault(request.url.path, exc.status_code, body.get("code")):  # C-20261216-06: faults carry only the bank number
+        entry = await error_bank.report(body["code"], f"{request.method} {request.url.path}: {str(det)[:300]}")
+        log.warning("fault %s error_no=%s %s %s", body["code"], entry.get("error_no"), request.method, request.url.path)
+        body = error_bank.public_body(body["code"], exc.status_code, entry)
     return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(Exception)
+async def fault_handler(request: Request, exc: Exception):
+    """A fault the user did not cause (C-20261216-06): reported to the PCC errors bank; the user sees only its number."""
+    from .services import error_bank
+    code = error_bank.classify(exc)
+    entry = await error_bank.report(code, f"{request.method} {request.url.path}: {type(exc).__name__}: {str(exc)[:300]}")
+    log.error("fault %s error_no=%s %s %s", code, entry.get("error_no"), request.method, request.url.path, exc_info=exc)
+    return JSONResponse(error_bank.public_body(code, 500, entry), status_code=500)
 
 
 @app.exception_handler(RequestValidationError)
