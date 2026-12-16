@@ -1083,6 +1083,8 @@ class MerchantDelivery(Base):
     is_ready: Mapped[bool] = mapped_column(Boolean, default=False)
     cancel_fee: Mapped[str | None] = mapped_column(String(20), nullable=True)  # fee charged for a cancellation after a driver was assigned
     cancel_fee_payer: Mapped[str | None] = mapped_column(String(10), nullable=True)  # merchant | customer
+    connect_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)  # Phoenix Connect order (C-20261216-05)
+    hook_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)  # per-delivery Connect callback secret, never logged
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 

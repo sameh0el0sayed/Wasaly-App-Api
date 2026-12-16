@@ -112,6 +112,10 @@ EVENT_OF = {S.ACCEPTED: "driver_assigned", S.DRIVER_ON_THE_WAY: "driver_on_the_w
             S.ARRIVED_AT_DESTINATION: "arrived_at_destination", S.COMPLETED: "delivered", S.CANCELLED: "cancelled", S.EXPIRED: "failed"}
 
 
+CONNECT_STATUS = {S.ACCEPTED: "assigned", S.ARRIVED_AT_PICKUP: "arrived_pickup", S.IN_PROGRESS: "picked_up",
+                  S.ARRIVED_AT_DESTINATION: "arrived_dropoff", S.COMPLETED: "delivered", S.CANCELLED: "cancelled", S.EXPIRED: "cancelled"}
+
+
 @events.on(events.OrderStatusChanged)
 async def _on_order_status(ev: events.OrderStatusChanged) -> None:
     """Queue a webhook when the merchant-facing status really changed. Own session: runs inside another request's transaction."""
@@ -121,6 +125,8 @@ async def _on_order_status(ev: events.OrderStatusChanged) -> None:
             return
         new = coarse_status(ev.new_status)
         if not md.webhook_url or ev.new_status not in EVENT_OF and new == md.last_status:
+            return
+        if md.connect_order_id and ev.new_status not in CONNECT_STATUS:
             return
         md.last_status = new
         db.add(MerchantWebhookEvent(id=str(uuid.uuid4()), delivery_id=md.id, raw_status=ev.new_status))
@@ -154,14 +160,25 @@ async def _send(db, ev: MerchantWebhookEvent) -> None:
         body = {"event_id": ev.id, "event": EVENT_OF.get(ev.raw_status), "delivery_id": md.id, "external_ref": md.external_ref, "status": payload["status"],
                 "driver": payload["driver"], "price": payload["price"], "tracking_url": payload["tracking_url"],
                 "eta_minutes": payload["eta_minutes"], "occurred_at": ev.occurred_at.isoformat()}
-    raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
-    sig = hmac.new(decrypt(merchant.signing_secret_encrypted).encode(), raw, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json"}
+    if ev.quote_id is None and md.connect_order_id:  # Phoenix Connect callback (C-20261216-05): its own shape and signature
+        drv = payload["driver"]
+        body = {"connect_order_id": md.connect_order_id, "status": CONNECT_STATUS.get(ev.raw_status, payload["status"]),
+                "driver": {"name": drv["name"], "phone": drv["phone"], "plate": drv["vehicle"]} if drv else None,
+                "eta_minutes": payload["eta_minutes"], "tracking_url": payload["tracking_url"]}
+        raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+        ts = str(int(utcnow().timestamp()))
+        headers["X-Connect-Timestamp"] = ts
+        headers["X-Connect-Signature"] = hmac.new(decrypt(md.hook_secret_encrypted).encode(), ts.encode() + b"." + raw, hashlib.sha256).hexdigest()
+    else:
+        raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+        headers["X-Wasaly-Signature"] = hmac.new(decrypt(merchant.signing_secret_encrypted).encode(), raw, hashlib.sha256).hexdigest()
     ev.attempts += 1
     try:
         if not safe_webhook_url(url):
             raise ValueError("unsafe webhook url")
         async with httpx.AsyncClient(timeout=10, follow_redirects=False) as c:
-            r = await c.post(url, content=raw, headers={"Content-Type": "application/json", "X-Wasaly-Signature": sig})
+            r = await c.post(url, content=raw, headers=headers)
         if 200 <= r.status_code < 300:
             ev.state, ev.last_error = "SENT", None
             return

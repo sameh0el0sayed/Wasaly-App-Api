@@ -249,6 +249,7 @@ class DeliveryRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=500)
     webhook_url: str | None = Field(default=None, max_length=500)
     ready_at: datetime | None = None  # when the food will be ready (UTC): the driver is requested to arrive around then
+    cash_to_collect: Decimal | None = Field(default=None, ge=0)  # cash on delivery (Phoenix Connect orders not paid yet)
 
 
 def _coords(r: DeliveryRequest) -> tuple[float, float, float, float]:
@@ -331,6 +332,8 @@ async def create_delivery(body: DeliveryRequest, request: Request, m: Merchant =
     plat, plng, dlat, dlng = _coords(body)
     label = f"{body.merchant_name or mname} #{body.external_number or body.external_ref[:8]}"
     notes = "الدفع مسدد مسبقًا من الجهة الطالبة، لا تحصّل أي مبلغ من المستلم. / Prepaid by the requester: do NOT collect any cash."
+    if body.cash_to_collect:
+        notes = f"Cash on delivery: collect {body.cash_to_collect:.3f} {body.currency or 'BHD'} from the receiver."
     if body.notes:
         notes = f"{body.notes}\n{notes}"
     try:
