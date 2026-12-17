@@ -3,12 +3,13 @@
 account numbers. Tap / Benefit / BenefitPay endpoints answer 409 METHOD_DISABLED; the Tap webhook stays only for charges already open.
 Cash does not exist. The driver share is paid out after the payment is confirmed."""
 import logging
+from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
@@ -333,16 +334,44 @@ async def admin_payout_view(db: AsyncSession, r: DriverPayout) -> dict:
                       "payment_method": pay.payment_method, "paid_at": dt(pay.paid_at)} if pay else None
     return out
 
-@admin_router.get("/payments")
-async def admin_payments(status: str | None = None, method: str | None = None, kind: str | None = None,
-                         page=Depends(paging), admin: User = Depends(ai_review_user), db: AsyncSession = Depends(get_db)):
-    limit, offset = page
+def _payments_filtered(admin: User, status, method, kind, q_text, date_from, date_to, with_status=True):
+    from datetime import timedelta
+
+    from .admin.orders import _local_start
     q = select(Payment)
     if admin.role == "AI":
         q = q.where(Payment.payment_method == "BENEFITPAY", Payment.payment_status == "PENDING_VERIFICATION")
-    for col, val in ((Payment.payment_status, status), (Payment.payment_method, method), (Payment.kind, kind)):
+    for col, val in ((Payment.payment_status, status if with_status else None), (Payment.payment_method, method), (Payment.kind, kind)):
         if val:
             q = q.where(col == val)
+    t = (q_text or "").strip().lstrip("#")
+    if t:  # order number, or the customer's name / phone (C-20261215-05 filters)
+        cust = select(User.id).where(User.full_name.ilike(f"%{t}%") | User.phone.ilike(f"%{t}%"))
+        q = q.where((Payment.order_id == int(t)) | Payment.customer_id.in_(cust) if t.isdigit() and len(t) < 10 else Payment.customer_id.in_(cust))
+    if date_from:
+        q = q.where(Payment.created_at >= _local_start(date_from))
+    if date_to:
+        q = q.where(Payment.created_at < _local_start(date_to + timedelta(days=1)))
+    return q
+
+
+@admin_router.get("/payments/status-counts")
+async def admin_payment_counts(method: str | None = None, kind: str | None = None, q: str | None = None,
+                               date_from: date | None = None, date_to: date | None = None,
+                               admin: User = Depends(ai_review_user), db: AsyncSession = Depends(get_db)):
+    sub = _payments_filtered(admin, None, method, kind, q, date_from, date_to, with_status=False).subquery()
+    rows = (await db.execute(select(sub.c.payment_status, func.count()).group_by(sub.c.payment_status))).all()
+    counts = {str(k): n for k, n in rows}
+    counts["ALL"] = sum(counts.values())
+    return {"counts": counts}
+
+
+@admin_router.get("/payments")
+async def admin_payments(status: str | None = None, method: str | None = None, kind: str | None = None,
+                         q: str | None = None, date_from: date | None = None, date_to: date | None = None,
+                         page=Depends(paging), admin: User = Depends(ai_review_user), db: AsyncSession = Depends(get_db)):
+    limit, offset = page
+    q = _payments_filtered(admin, status, method, kind, q, date_from, date_to)
     q = q.options(*payment_admin_load_options())
     rows = (await db.execute(q.order_by(Payment.id.desc()).limit(limit).offset(offset))).scalars().all()
     s = await settings_service.get_all(db)
