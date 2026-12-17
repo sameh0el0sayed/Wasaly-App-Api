@@ -14633,5 +14633,35 @@
   "key": "v76.get_app",
   "en": "Get the app",
   "ar": "نزّل التطبيق"
+ },
+ {
+  "key": "v77.hold",
+  "en": "Press and hold to confirm",
+  "ar": "اضغط مطوّلاً للتأكيد"
+ },
+ {
+  "key": "v77.cancel",
+  "en": "Cancel",
+  "ar": "إلغاء"
+ },
+ {
+  "key": "v77.updating",
+  "en": "Hold on, we're updating everything",
+  "ar": "لحظة، نحدّث كل شيء"
+ },
+ {
+  "key": "v77.changing_language",
+  "en": "Changing your language",
+  "ar": "جارٍ تغيير اللغة"
+ },
+ {
+  "key": "v77.whats_new",
+  "en": "What's new",
+  "ar": "ما الجديد"
+ },
+ {
+  "key": "v77.got_it",
+  "en": "Got it",
+  "ar": "حسناً"
  }
 ]

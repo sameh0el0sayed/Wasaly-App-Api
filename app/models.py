@@ -1485,3 +1485,13 @@ class UxDay(Base):
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     sent: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class AnnouncementSeen(Base):
+    """'What's new' announcements from PCC each user has already seen (C-20261217-01)."""
+    __tablename__ = "announcement_seen"
+    __table_args__ = (UniqueConstraint("user_id", "announcement_id", name="uq_announcement_seen"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    announcement_id: Mapped[str] = mapped_column(String(64))
+    seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
