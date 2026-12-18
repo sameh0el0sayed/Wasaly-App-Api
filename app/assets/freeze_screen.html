@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>__APP__ is under maintenance</title>
+<style>
+:root{--c:#__COLOR__}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Kufi Arabic",sans-serif;
+background:linear-gradient(160deg,#eaf4ff 0%,#f7fbff 50%,#eef5fd 100%);color:#1d2b3a;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.frost{position:fixed;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(214,234,255,.55) 40%,rgba(214,234,255,0) 70%);transform:scale(1.25);opacity:0;animation:frost 3.2s ease-out forwards;pointer-events:none}
+.f1{top:-30vmax;left:-30vmax}.f2{top:-30vmax;right:-30vmax}.f3{bottom:-30vmax;left:-30vmax}.f4{bottom:-30vmax;right:-30vmax}
+@keyframes frost{to{transform:scale(1);opacity:1}}
+svg.cracks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.cracks path{fill:none;stroke:rgba(160,200,240,.7);stroke-width:1.2;stroke-dasharray:600;stroke-dashoffset:600;animation:draw 2.8s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.flake{position:fixed;top:-30px;color:#fff;text-shadow:0 0 6px rgba(150,190,240,.8);animation:fall linear infinite;pointer-events:none;user-select:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.spark{position:fixed;width:10px;height:10px;pointer-events:none;animation:tw ease-in-out infinite}
+.spark:before,.spark:after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;margin-left:-1px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.spark:after{transform:rotate(90deg)}
+@keyframes tw{0%,100%{transform:scale(0) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.bokeh{position:fixed;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(200,225,255,0) 70%);animation:glow ease-in-out infinite;pointer-events:none}
+@keyframes glow{0%,100%{opacity:0}50%{opacity:.8}}
+.card{position:relative;z-index:2;width:min(440px,calc(100vw - 32px));padding:44px 28px 30px;text-align:center;background:rgba(255,255,255,.72);
+backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:30px;box-shadow:0 24px 60px rgba(70,120,190,.18),inset 0 1px 0 rgba(255,255,255,.9);
+overflow:hidden;transform:translateY(40px) scale(.96);opacity:0;animation:rise .7s cubic-bezier(.34,1.56,.64,1) .2s forwards}
+@keyframes rise{to{transform:none;opacity:1}}
+.card:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 4.5s ease-in-out 1.5s infinite}
+@keyframes sheen{0%{left:-60%}35%,100%{left:130%}}
+.icicles{position:absolute;top:0;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none}
+.icicles i{display:block;width:7px;background:linear-gradient(#fff,rgba(200,228,255,.6));border-radius:0 0 6px 6px;transform:scaleY(0);transform-origin:top;animation:grow 1s ease-out forwards}
+@keyframes grow{to{transform:scaleY(1)}}
+.icon{position:relative;width:112px;height:112px;margin:6px auto 22px}
+.ring{position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--c);opacity:.35;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.92);opacity:.15}50%{transform:scale(1.06);opacity:.45}}
+.icon svg{width:112px;height:112px;filter:drop-shadow(0 0 12px var(--c));animation:spin 14s linear 1.6s infinite}
+.icon line{stroke:var(--c);stroke-width:5;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw 1.6s ease-out forwards}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-size:24px;font-weight:800;margin-bottom:10px}
+p{font-size:15px;color:#4d6178;line-height:1.5}
+.time{font-size:44px;font-weight:800;color:var(--c);margin:8px 0 2px;letter-spacing:1px}
+.ar{direction:rtl;margin-top:18px;padding-top:16px;border-top:1px solid rgba(120,160,210,.2)}
+.ar h1{font-size:20px}
+.foot{margin-top:20px;font-size:12px;color:#7b8ea5}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important}.flake,.spark,.bokeh{display:none}}
+</style>
+</head>
+<body>
+<div class="frost f1"></div><div class="frost f2"></div><div class="frost f3"></div><div class="frost f4"></div>
+<svg class="cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 0 L9 7 L13 6 L18 13 M9 7 L8 15"/><path d="M100 0 L91 8 L86 7 L82 14 M91 8 L93 16"/>
+<path d="M0 100 L8 92 L14 93 L17 86 M8 92 L6 84"/><path d="M100 100 L92 93 L87 94 L83 87 M92 93 L95 85"/>
+</svg>
+<div id="fx" aria-hidden="true"></div>
+<main class="card" role="status" aria-live="polite">
+<div class="icicles" id="ice" aria-hidden="true"></div>
+<div class="icon" aria-hidden="true"><div class="ring"></div>
+<svg viewBox="0 0 100 100"><g transform="translate(50 50)">
+<line x1="0" y1="0" x2="0" y2="-40"/><line x1="0" y1="0" x2="0" y2="40"/><line x1="0" y1="0" x2="34.6" y2="-20"/>
+<line x1="0" y1="0" x2="-34.6" y2="20"/><line x1="0" y1="0" x2="34.6" y2="20"/><line x1="0" y1="0" x2="-34.6" y2="-20"/>
+<line x1="-8" y1="-30" x2="0" y2="-22"/><line x1="8" y1="-30" x2="0" y2="-22"/><line x1="-8" y1="30" x2="0" y2="22"/><line x1="8" y1="30" x2="0" y2="22"/>
+</g></svg></div>
+<h1>__APP__ is under maintenance</h1>
+<p id="en-line">We're keeping your data safe. Back at</p>
+<div class="time" id="t">__TIME__</div>
+<p id="en-zone">Bahrain time</p>
+<div class="ar" lang="ar">
+<h1>النظام تحت الصيانة</h1>
+<p id="ar-line">نحفظ بياناتك بأمان. نعود الساعة <b dir="ltr" id="t2">__TIME__</b> بتوقيت البحرين</p>
+</div>
+<div class="foot">This page refreshes by itself · ستتحدث الصفحة تلقائياً</div>
+</main>
+<script>
+(function(){
+var back="__BACK__";
+if(!back){document.getElementById("en-line").textContent="Back in a few minutes";document.getElementById("t").style.display="none";
+document.getElementById("en-zone").style.display="none";document.getElementById("ar-line").textContent="نعود خلال دقائق";}
+var fx=document.getElementById("fx"),r=function(a,b){return a+Math.random()*(b-a)};
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+for(var i=0;i<26;i++){var f=document.createElement("div");f.className="flake";f.textContent="\u2744";f.style.left=r(0,100)+"vw";
+f.style.fontSize=r(8,22)+"px";f.style.opacity=r(.35,.9);f.style.animationDuration=r(7,16)+"s";f.style.animationDelay=(-r(0,16))+"s";fx.appendChild(f);}
+for(i=0;i<16;i++){var s=document.createElement("div");s.className="spark";s.style.left=r(0,100)+"vw";s.style.top=r(0,100)+"vh";
+s.style.animationDuration=r(1.6,4)+"s";s.style.animationDelay=r(0,4)+"s";fx.appendChild(s);}
+for(i=0;i<9;i++){var b=document.createElement("div");b.className="bokeh";var z=r(40,140);b.style.width=b.style.height=z+"px";
+b.style.left=r(0,100)+"vw";b.style.top=r(0,100)+"vh";b.style.animationDuration=r(3,7)+"s";b.style.animationDelay=r(0,5)+"s";fx.appendChild(b);}}
+var ice=document.getElementById("ice");for(i=0;i<14;i++){var c=document.createElement("i");c.style.height=r(8,22)+"px";c.style.animationDelay=(1+i*.06)+"s";ice.appendChild(c);}
+function check(){fetch("__PING__",{cache:"no-store"}).then(function(x){if(x.status!==503){document.body.style.transition="opacity .6s";document.body.style.opacity=0;setTimeout(function(){location.reload()},600);}}).catch(function(){});}
+setInterval(check,30000);
+})();
+</script>
+</body>
+</html>

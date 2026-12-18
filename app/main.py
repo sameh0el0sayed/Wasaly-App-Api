@@ -335,7 +335,8 @@ async def _maintenance_state() -> tuple[bool, str]:
         try:
             async with SessionLocal() as s:
                 cfg = await settings_service.get_all(s)
-            command.maint.update(at=time.time(), on=cfg["maintenance_mode"] == "true", msg=cfg["maintenance_message"])
+            command.maint.update(at=time.time(), on=cfg["maintenance_mode"] == "true" or cfg.get("system_mode") == "maintenance",
+                                 msg=cfg["maintenance_message"], until=cfg.get("system_mode_until") or None)
         except Exception:  # noqa: BLE001 - never block traffic because the flag could not be read
             command.maint["at"] = time.time()
     return command.maint["on"], command.maint["msg"]
@@ -362,8 +363,10 @@ async def request_id_middleware(request: Request, call_next):
         return refused
     if not any(x in path for x in _MAINT_OPEN) and request.method != "OPTIONS":
         on, msg = await _maintenance_state()
-        if on:
-            return JSONResponse({"detail": msg or "The service is temporarily down for maintenance", "maintenance": True}, status_code=503)
+        from .services import frozen
+        if on:  # C-20261218-01: 503 MAINTENANCE with back_at; browser pages get the frozen screen
+            return await frozen.response(request.headers.get("accept", ""), command.maint.get("until"))
+        frozen.watch(False)
     try:
         response = await call_next(request)
     except Exception as e:  # noqa: BLE001

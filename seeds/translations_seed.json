@@ -14663,5 +14663,30 @@
   "key": "v77.got_it",
   "en": "Got it",
   "ar": "حسناً"
+ },
+ {
+  "key": "v78.frozen.title",
+  "en": "Wasaly is under maintenance",
+  "ar": "النظام تحت الصيانة"
+ },
+ {
+  "key": "v78.frozen.back_at",
+  "en": "We're keeping your data safe. Back at",
+  "ar": "نحفظ بياناتك بأمان. نعود الساعة"
+ },
+ {
+  "key": "v78.frozen.zone",
+  "en": "Bahrain time",
+  "ar": "بتوقيت البحرين"
+ },
+ {
+  "key": "v78.frozen.soon",
+  "en": "Back in a few minutes",
+  "ar": "نعود خلال دقائق"
+ },
+ {
+  "key": "v78.frozen.footer",
+  "en": "This page refreshes by itself",
+  "ar": "ستتحدث الصفحة تلقائياً"
  }
 ]

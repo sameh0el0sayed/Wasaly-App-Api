@@ -73,7 +73,7 @@ def public_body(code: str, status: int, entry: dict) -> dict:
             "user_action_en": ua_en, "user_action_ar": entry.get("user_action_ar") or t.get("user_action_ar")}
 
 
-NOT_FAULTS = {"MAINTENANCE_MODE", "SERVICE_STOPPED", "SYSTEM_STOPPED"}
+NOT_FAULTS = {"MAINTENANCE", "MAINTENANCE_MODE", "SERVICE_STOPPED", "SYSTEM_STOPPED"}
 
 
 def is_fault(path: str, status: int, code: str | None) -> bool:
