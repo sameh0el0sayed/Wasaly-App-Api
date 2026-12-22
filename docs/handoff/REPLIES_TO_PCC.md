@@ -38,3 +38,92 @@
 - 2026-12-17 20:30 (Asia/Bahrain) | C-20261217-01 | wasaly | partial | live in wasaly (app + web): hold-to-confirm drawn fingerprint (10 ridges, ring fills ~0.8 s, haptic, rewinds on early release; bottom sheet on phones, centred panel on wide screens) for every confirm; important confirms use real Face ID / Touch ID (local_auth) with the fingerprint as fallback on web/no biometrics; success card with drawn check (~3 s); dark error pill that shakes with the bank number (tap opens the bank page); info pill; language-change transition; skeletons instead of spinners; What's new from GET /sys360/wasaly/announcements shown once per user (announcement_seen). Wasaly never had slide-to-confirm bars. BLOCKER: server-side step-up (428 STEP_UP_REQUIRED) needs a verifiable proof; Wasaly has no passkeys (owner order 2026-12-14: Phoenix ID only), so Phoenix ID must offer a step-up (WebAuthn user verification, 5-minute token) that Wasaly can verify. Not yet: 96 % press on every button, deleted-row Undo bar. Not built locally (no Flutter SDK). |
 - 2026-12-17 20:40 (Asia/Bahrain) | C-20261217-02 | wasaly | done | action circles live in wasaly (app + web): admin user actions (approve, correction, reject, suspend, restore, reactivate) and the photo picker; 96 px circles (104 px wide screens), 2 per row on phones / up to 4 wide, press 90 %, pulse while running, red = important -> Face ID / Touch ID confirm, Cancel stays a full-width button. Not built locally (no Flutter SDK). |
 - 2026-12-18 06:20 (Asia/Bahrain) | C-20261218-01 | wasaly | done | frozen screen live in wasaly: API maintenance answers 503 {detail, code MAINTENANCE, status, maintenance: true, back_at} + Retry-After 600 (back_at = PCC 'until', else freeze backup_at + 1 h when active, freeze endpoint refreshed every 5 min, else null); Accept text/html gets the frozen HTML screen (Wasaly gold); MAINTENANCE is never sent to the errors bank; maintenance > 3 h emits one critical maintenance.too_long; admins/PCC paths keep working. App + web: the first 503 MAINTENANCE freezes the whole app (frost, snowflakes, sparkles, icicles, drawn snowflake, Bahrain return time), /health checked every 30 s, then thaw + reload; reduced motion respected. Tested: JSON and HTML answers on a local Postgres, HTML screenshot on phone and laptop sizes. Flutter not built locally. |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261130-01: done - 88790f7 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261130-02: done - 88790f7 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261201-01: done - c6908a2 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261201-02: done - d32c763 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261201-03: done - c6908a2 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261201-04: done - c6908a2 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261201-05: done - c6908a2 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261202-01: done - a6f25e0 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261202-02: done - a6f25e0 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-01: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-02: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-03: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-04: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-05: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-06: done - c89b29f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-07: done - 3043e3f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-08: done - 3043e3f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-09: done - 3043e3f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-10: done - 3043e3f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-11: done - 3043e3f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261203-14: done - a2e5b33 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261204-01: done - 8382380 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261204-02: done - 8382380 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261204-06: done - 4c4a630 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261204-19: done - fa8e5db |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261205-01: done - 59789ce |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261205-03: done - 029bee6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261205-09: done - 029bee6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261206-04: done - 029bee6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261206-12: done - 029bee6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261207-05: done - b0a7078 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261207-08: done - b0a7078 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261207-18: done - b0a7078 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261207-26: done - bf2aa39 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261207-32: done - bf2aa39 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261208-02: done - 8688097 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261208-08: done - 8688097 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261208-13: done - 8688097 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261208-16: done - 8688097 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-03: done - 6381b1e |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-05: done - 5adab09 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-07: done - 5adab09 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-09: done - d487f93 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-18: done - 270309b |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-27: done - 62c3541 (emergency sign-in later removed by owner order 2026-12-14) |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-38: done - 3cf0839 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261209-44: done - 3cf0839 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261211-06: done - 7f5c604 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261211-13: done - 7f5c604 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261211-29: done - 907d27f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261211-39: done - db1d2c4 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261212-03: done - d3fde96 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261213-02: done - d3fde96 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261213-12: done - 3191404 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261213-20: done - bad4a4a |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261213-21: done - 1072249 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-03: done - 0deb1f0 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-11: done - 1072249 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-17: done - 8d3199e |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-18: done - 8d3199e |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-21: done - 7b0db4a |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261214-31: done - 7b0db4a |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261215-01: done - 7b0db4a |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261215-03: done - f69874e |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261215-04: done - d23ec0d |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261215-06: done - d23ec0d |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-02: done - c21c5d6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-03: done - ce2500f |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-05: done - 3923fef (Connect sends no coordinates yet, see open problems) |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-06: done - 8a64438 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-07: done - c21c5d6 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261216-08: done - 53805b8 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261217-02: done - aa5e214 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261218-01: done - 3d7f239 + 85cf74c (HTML error pages for browser requests added 2026-12-23) |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261209-04: partial - new address and Phoenix ID sign-in done in code; the outside test of https://wasaly.phoenixsystems.online/app/ is still not confirmed by PCC (agent cannot reach the host) |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261211-11: partial - VIP class, VIP customer subscription, school routes with licence, contracts and receipts done; VIP priority matching, scheduled VIP and customer ID verification not finished |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | blocked | C-20261211-21: blocked - one Flutter app for all roles done; Phoenix Pay, legal pages and receipts stay external until PCC gives the in-app Phoenix Pay, legal text and receipts APIs (asked 2026-12-13) |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261211-45: partial - per-company VAT on/off with VAT number built (OFF by default, migration 0053); a final check that every company invoice/receipt shows it correctly is not done |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261214-13: partial - access_denied retry with prompt=login and 'use another account' written in the app, not build-checked (no Flutter SDK in the agent workspace) and not confirmed live |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261214-15: partial - sidebar layouts, max width, desktop scale, brown sidebar done; list + details panes and tables on every screen not done |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261214-16: partial - backend fail-closed on Phoenix ID down done (30 s check, 503 PHOENIX_ID_UNAVAILABLE); app screen for it not confirmed live |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261214-20: partial - streaming chat API done; new AI assistant UI written, not build-checked and not confirmed live |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261215-05: partial - filters panel on admin orders, users and payments, Cmd/Ctrl+K, iPad all orientations done; drivers and other lists, list + details panes and Cmd/Ctrl+S not done |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | partial | C-20261217-01: partial - fingerprint hold, Face ID/Touch ID, success card, error pill, language transition, skeletons, What's new done (ce14fd5, aa5e214); blocked part: server step-up needs a Phoenix ID step-up token; 96 % press on every button and Undo bar not done |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | pending | C-20261218-02: pending - Egypt profile (EGP, Cairo time, theme, InstaPay, +20, ETA fields) not started; starting now, switched off until EG is active |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | pending | C-20261218-03: pending - Egypt delivery-only mode not started; done together with C-20261218-02 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | pending | C-20261218-07: pending - law review of current features not done yet; due by 2026-12-25 |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261223-01 | Wasaly-App-Api, wasalny-app-flutter, wasaly-landing | done | C-20261223-01 | done | 74 done, 9 partial, 3 pending, 1 blocked, 0 n/a; open problems: wasaly_web live build after 2026-12-16 not confirmed (owner saw no change; build log asked 2026-12-17); Flutter cannot be built in the agent workspace (pub.dev / storage.googleapis.com blocked), so app changes reach the server unbuilt; nginx phx-upstreams/property.conf missing broke server-wide nginx -t (2026-12-16, plugins now work around it); Phoenix Connect sends branch/dropoff without coordinates; server step-up needs Phoenix ID; VAT stays off until PCC turns it on with the VAT number; Wasaly Fleet (3PL) paused by owner maintenance order 2026-12-17; legal_question: none yet |
+- 2026-12-23 02:20 (Asia/Bahrain) | C-20261218-01 | Wasaly-App-Api | done | frozen screen + HTML error pages live in wasaly: browser GET/HEAD with Accept text/html now gets bilingual pages (404/401/403/429/other 4xx/5xx with the bank error number, Try again + Home); apps and API clients keep JSON. Tested: missing route with text/html -> HTML 404, with application/json -> JSON 404. |
