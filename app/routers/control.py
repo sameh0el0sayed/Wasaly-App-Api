@@ -590,6 +590,10 @@ async def unified_config(request: Request, a: User = Depends(actor_dep), db: Asy
     setting_changes: dict = {}
     owner_rows: dict[str, tuple[str, bool]] = {}
     ignored: list[str] = []
+    if isinstance(b.get("countries"), dict):  # C-20261218-02: country profiles (Egypt prepared, off until active)
+        from ..services import countries
+        countries.put(b["countries"])
+        applied.append("countries")
     for group in OPEN_SECTIONS:
         sect = b.get(group)
         if isinstance(sect, dict):

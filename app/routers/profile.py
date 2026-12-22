@@ -1,6 +1,7 @@
 import jwt
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -276,3 +277,20 @@ async def my_complaints(user: User = Depends(current_user), db: AsyncSession = D
     rows = (await db.execute(select(Complaint).where(Complaint.user_id == user.id).order_by(Complaint.id.desc()))).scalars().all()
     return [{"id": c.id, "type": c.type, "subject": c.subject, "message": c.message, "status": c.status,
              "admin_response": c.admin_response, "created_at": dt(c.created_at)} for c in rows]
+
+
+
+class CountryIn(BaseModel):
+    country: str = Field(min_length=2, max_length=2)
+
+
+@router.put("/me/country")
+async def set_country(body: CountryIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """C-20261218-02: a user can choose only a country PCC has switched on (Egypt stays off until then)."""
+    from ..services import countries
+    c = body.country.upper()
+    if not await countries.is_active(c):
+        raise HTTPException(422, {"code": "COUNTRY_NOT_ACTIVE", "message": "This country is not available yet."})
+    user.country = c
+    await db.commit()
+    return {"country": c, "profile": await countries.profile(c)}

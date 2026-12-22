@@ -198,6 +198,9 @@ async def _create_from_claims(db: AsyncSession, claims: dict, info: dict) -> Use
     u = User(full_name=name, phone=phone, password_hash=hash_password(_s.token_urlsafe(32)), role=role,
              account_status=AccountStatus.PENDING_APPROVAL if role == Role.DRIVER else AccountStatus.APPROVED,
              phone_verified=bool(phone and src.get("phone_number_verified")), language=lang, phoenix_sub=src["sub"])
+    from ..services import countries  # C-20261218-02: +20 phones become Egyptian users only while EG is active
+    if phone and await countries.is_active(countries.from_phone(phone)):
+        u.country = countries.from_phone(phone)
     db.add(u)
     await db.flush()
     if role == Role.DRIVER:  # placeholder profile: expired license => cannot go online until the driver enters real license/vehicle data in the app, then an admin approves

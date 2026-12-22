@@ -53,7 +53,10 @@ async def app_config(db: AsyncSession = Depends(get_db)):
     """Public (no login). The app calls this at start-up: maintenance, forced update, support contacts, feature switches."""
     s = await settings_service.get_all(db)
     p = await settings_service.get_pricing(db)
-    return {"vehicle_classes": vehicle_classes.enabled(s), "system_mode": s.get("system_mode", "normal"), "payments_frozen": s.get("system_mode") in ("payments_frozen", "emergency"),
+    from ..services import countries
+    cs = await countries.get()
+    return {"countries": {"active": cs["active"], "profiles": {c: cs["profiles"].get(c, {}) for c in cs["active"]}},  # C-20261218-02
+            "vehicle_classes": vehicle_classes.enabled(s), "system_mode": s.get("system_mode", "normal"), "payments_frozen": s.get("system_mode") in ("payments_frozen", "emergency"),
             "maintenance": s["maintenance_mode"] == "true", "maintenance_message": s["maintenance_message"],
             "min_app_version": s["min_app_version"], "latest_app_version": s["latest_app_version"], "update_message": s["update_message"],
             "support": {"phone": s["support_phone"], "whatsapp": s["support_whatsapp"], "email": s["support_email"]},
@@ -235,8 +238,11 @@ async def estimate(body: EstimateIn, user: User = Depends(customer_user), db: As
 async def create_order(body: OrderCreateIn, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
     from ..services.control_room import activity
     activity(user, "order_create", "Requesting a trip")
-    from ..services import kyc
+    from ..services import countries, kyc
     await kyc.require(user, "kyc_rule_customer_order")
+    if body.service_type == "PERSON" and not await countries.rides_allowed(user.country):
+        # C-20261218-03: Egypt is order delivery only (only once EG is active in PCC)
+        raise HTTPException(422, {"code": "RIDES_NOT_AVAILABLE_IN_COUNTRY", "message": "Rides are not available in your country; order delivery is."})
     if body.client_request_id:  # idempotent create (double taps / retries)
         ex = (await db.execute(select(Order.id).where(Order.customer_id == user.id,
                                                       Order.client_request_id == body.client_request_id))).scalar_one_or_none()

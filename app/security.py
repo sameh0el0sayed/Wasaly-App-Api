@@ -47,7 +47,16 @@ def cpr_hash(cpr: str) -> str:
 
 
 def normalize_phone(raw: str) -> str:
+    """Bahrain +973 (8 digits) or Egypt +20 (C-20261218-02: 01xxxxxxxxx, 10 digits after the 0)."""
     s = re.sub(r"[\s\-()]", "", raw or "")
+    for prefix in ("+20", "0020"):
+        if s.startswith(prefix):
+            rest = s[len(prefix):]
+            if re.fullmatch(r"1[0125]\d{8}", rest):
+                return "+20" + rest
+            raise ValueError("Phone must be a valid Egyptian mobile number (01xxxxxxxxx)")
+    if re.fullmatch(r"01[0125]\d{8}", s):  # local Egyptian format
+        return "+20" + s[1:]
     for prefix in ("+973", "00973", "973"):
         if s.startswith(prefix) and len(s) == len(prefix) + 8:
             s = s[len(prefix):]

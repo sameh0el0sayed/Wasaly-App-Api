@@ -227,7 +227,7 @@ def user_public(u: User) -> dict:
     return {"id": u.id, "full_name": u.full_name, "phone": u.phone, "role": u.role,
             "account_status": u.account_status, "phone_verified": u.phone_verified, "status_reason": u.status_reason,
             "profile_photo": u.profile_photo, "must_change_password": u.must_change_password,
-            "cpr_masked": mask_cpr(u), "language": u.language or "ar",
+            "cpr_masked": mask_cpr(u), "language": u.language or "ar", "country": getattr(u, "country", None) or "BH",
             "verification": verification(u), "kyc_level": u.kyc_level or "none", "kyc_status": u.kyc_status, "kyc_deadline": dt(u.kyc_deadline) if u.kyc_deadline else None, "verified_photo_url": u.kyc_picture, "avatar_locked": bool(u.kyc_picture), "org_kyc_level": u.org_kyc_level,
             "roles": roles_of(u), "active_role": u.role,
             "driver_application": ({"id": da.id, "status": da.status, "reason": da.reason, "created_at": dt(da.created_at)}
