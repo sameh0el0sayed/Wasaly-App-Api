@@ -1,0 +1,44 @@
+{
+ "404": {
+  "icon": "?",
+  "title_en": "Page not found",
+  "line_en": "This page does not exist or was moved.",
+  "title_ar": "الصفحة غير موجودة",
+  "line_ar": "هذه الصفحة غير موجودة أو تم نقلها."
+ },
+ "401": {
+  "icon": "!",
+  "title_en": "Please sign in",
+  "line_en": "Sign in with Phoenix ID to continue.",
+  "title_ar": "يرجى تسجيل الدخول",
+  "line_ar": "سجّل الدخول عبر Phoenix ID للمتابعة."
+ },
+ "403": {
+  "icon": "!",
+  "title_en": "Not allowed",
+  "line_en": "You do not have access to this page.",
+  "title_ar": "غير مسموح",
+  "line_ar": "ليس لديك صلاحية لهذه الصفحة."
+ },
+ "429": {
+  "icon": "!",
+  "title_en": "Too many tries",
+  "line_en": "Please wait a minute and try again.",
+  "title_ar": "محاولات كثيرة",
+  "line_ar": "انتظر دقيقة ثم حاول مجدداً."
+ },
+ "400": {
+  "icon": "!",
+  "title_en": "This request could not be completed",
+  "line_en": "Please check the link and try again.",
+  "title_ar": "تعذّر إكمال الطلب",
+  "line_ar": "تحقق من الرابط وحاول مجدداً."
+ },
+ "500": {
+  "icon": "!",
+  "title_en": "Something went wrong on our side",
+  "line_en": "We are on it. Please try again in a minute.",
+  "title_ar": "حدث خطأ من جهتنا",
+  "line_ar": "نعمل على حله. حاول مجدداً بعد دقيقة."
+ }
+}

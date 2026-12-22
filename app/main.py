@@ -257,6 +257,10 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
     """Same body as FastAPI's default, with message/note translated when the app sends Accept-Language: en."""
     det = localize_detail(exc.detail, "en")  # API errors are always English; clients translate by code
+    from .services import frozen
+    page = frozen.wants_page(request.method, request.headers.get("accept", ""))
+    if page and exc.status_code < 500:  # C-20261218-01: a browser page never gets JSON
+        return frozen.error_page(exc.status_code)
     body: dict = {"detail": det, "status": exc.status_code}
     if isinstance(det, dict):
         body["code"] = det.get("code")
@@ -267,6 +271,8 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
         entry = await error_bank.report(body["code"], f"{request.method} {request.url.path}: {str(det)[:300]}")
         log.warning("fault %s error_no=%s %s %s", body["code"], entry.get("error_no"), request.method, request.url.path)
         body = error_bank.public_body(body["code"], exc.status_code, entry)
+    if page:
+        return frozen.error_page(exc.status_code, body.get("error_no"))
     return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
@@ -277,6 +283,9 @@ async def fault_handler(request: Request, exc: Exception):
     code = error_bank.classify(exc)
     entry = await error_bank.report(code, f"{request.method} {request.url.path}: {type(exc).__name__}: {str(exc)[:300]}")
     log.error("fault %s error_no=%s %s %s", code, entry.get("error_no"), request.method, request.url.path, exc_info=exc)
+    from .services import frozen
+    if frozen.wants_page(request.method, request.headers.get("accept", "")):
+        return frozen.error_page(500, entry.get("error_no"))
     return JSONResponse(error_bank.public_body(code, 500, entry), status_code=500)
 
 

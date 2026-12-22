@@ -1,6 +1,7 @@
 """C-20261218-01 frozen screen: maintenance answers 503 MAINTENANCE with the return time; browser page requests get the
 frozen HTML screen. Not a fault (never sent to the errors bank). Self-watch: maintenance longer than 3 h sends one critical
 maintenance.too_long event to PCC; the system never switches maintenance off by itself."""
+import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -82,3 +83,22 @@ async def response(accept: str, until: str | None):
     when = f"we are back at {iso}" if iso else "we are back in a few minutes"
     return JSONResponse({"detail": f"The system is under maintenance; {when}.", "code": "MAINTENANCE", "status": 503,
                          "maintenance": True, "back_at": iso}, status_code=503, headers=headers)
+
+
+# ---- C-20261218-01 rule 4: browser page requests never get JSON ----
+_ERR = (Path(__file__).resolve().parent.parent / "assets" / "error_page.html").read_text(encoding="utf-8")
+_PAGES = {int(k): (v["icon"], v["title_en"], v["line_en"], v["title_ar"], v["line_ar"]) for k, v in json.loads(
+    (Path(__file__).resolve().parent.parent / "assets" / "error_pages.json").read_text(encoding="utf-8")).items()}  # texts live in the asset
+
+
+def wants_page(method: str, accept: str) -> bool:
+    return method in ("GET", "HEAD") and _wants_html(accept)
+
+
+def error_page(status: int, error_no: str | None = None) -> HTMLResponse:
+    key = status if status in _PAGES else (500 if status >= 500 else 400)
+    icon, t_en, l_en, t_ar, l_ar = _PAGES[key]
+    no = f'<div class="no" dir="ltr">Error {error_no}</div>' if error_no and status >= 500 else ""
+    html = (_ERR.replace("__ICON__", icon).replace("__TITLE_EN__", t_en).replace("__LINE_EN__", l_en)
+            .replace("__TITLE_AR__", t_ar).replace("__LINE_AR__", l_ar).replace("__ERRNO__", no))
+    return HTMLResponse(html, status_code=status, headers={"Cache-Control": "no-store"})
