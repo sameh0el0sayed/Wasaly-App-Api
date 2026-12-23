@@ -41,6 +41,7 @@ from ..security import encrypt, hash_password
 from ..serializers import user_public
 from ..services import business_types as BTY
 from ..services import command
+from ..services import fx as FX
 from ..services import merchant as M
 from ..services import phoenix360 as P
 from ..services import theme_spec as TS
@@ -455,6 +456,8 @@ async def onboarding_tenant(request: Request, a: User = Depends(actor_dep), db: 
     if country not in COUNTRIES:
         err(422, "COUNTRY_NOT_SUPPORTED", "This country is not supported.", field="country")
     currency = str(b.get("currency") or vals.get("currency") or COUNTRIES[country]).upper()
+    if currency not in FX.SUPPORTED:  # C-20261223-02: local currency, USD or any Arab currency
+        err(422, "CURRENCY_NOT_SUPPORTED", "This currency is not supported.", field="currency")
     existing = (await db.execute(select(Merchant).where(Merchant.pid_user_id == pid))).scalars().first()
     if existing:
         return {**_tenant(existing), "existed": True}

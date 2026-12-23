@@ -15,6 +15,7 @@ TTL = 3600
 _DEC_FALLBACK = {"BHD": 3, "KWD": 3, "OMR": 3, "JOD": 3, "IQD": 3, "LYD": 3, "TND": 3, "DJF": 0, "KMF": 0}
 ARAB = ["BHD", "SAR", "AED", "KWD", "QAR", "OMR", "EGP", "JOD", "IQD", "LBP", "SYP", "YER", "ILS", "LYD", "TND", "DZD",
         "MAD", "SDG", "MRU", "SOS", "DJF", "KMF"]
+SUPPORTED = [*ARAB, "USD"]  # base currency: the local one, the US dollar or any Arab currency (owner 2026-12-23)
 _LIST: dict = {"at": 0.0, "data": None}
 _WATCH: dict = {"fails": 0, "alerted_at": 0.0}
 
@@ -95,3 +96,18 @@ async def convert(amount: float, frm: str, to: str) -> dict:
         raise FxUnavailable
     return {"amount": quantize(amount, frm), "currency": frm, "converted": quantize(j["result"], to), "to": to,
             "rate": j.get("rate"), "rates_updated": j.get("rates_updated"), "approx": True, "source": j.get("source")}
+
+
+def base_currency(m) -> str:
+    """The account's base (main) currency, chosen at sign-up in PCC and changeable by the owner later."""
+    return str(((getattr(m, "onboarding", None) or {}).get("currency")) or "BHD").upper()
+
+
+async def in_base(amount, frm: str, base: str) -> dict | None:
+    """A total converted into the account's base currency for display; None while Phoenix FX cannot convert."""
+    if frm.upper() == base.upper():
+        return None
+    try:
+        return await convert(float(amount), frm, base)
+    except FxUnavailable:
+        return None

@@ -323,3 +323,4 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | FEEDBACK_TARGET_REQUIRED | 422 | POST /api/chat/feedback: neither chat_id nor message_id sent. |
 | MESSAGE_NOT_FOUND | 404 | POST /api/chat/feedback: no such chat message (or not in this chat). |
 | FX_UNAVAILABLE | 503 | GET /api/fx/convert: Phoenix FX did not answer and has no rate for this pair. |
+| CURRENCY_NOT_SUPPORTED | 422 | PCC onboarding or PUT /api/portal/merchants/{id}/currency: not the local currency, USD or an Arab currency. |

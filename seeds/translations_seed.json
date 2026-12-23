@@ -14808,5 +14808,35 @@
   "key": "err.FX_UNAVAILABLE",
   "ar": "تحويل العملات غير متاح الآن.",
   "en": "Currency conversion is not available right now."
+ },
+ {
+  "key": "fx.base.title",
+  "ar": "العملة الأساسية",
+  "en": "Base currency"
+ },
+ {
+  "key": "fx.base.hint",
+  "ar": "تظهر التقارير والإجماليات بهذه العملة. السجلات القديمة تبقى بعملتها وسعرها.",
+  "en": "Reports and totals are shown in this currency. Old records keep their own currency and rate."
+ },
+ {
+  "key": "fx.base.save",
+  "ar": "حفظ العملة",
+  "en": "Save currency"
+ },
+ {
+  "key": "fx.base.saved",
+  "ar": "تم حفظ العملة الأساسية",
+  "en": "Base currency saved"
+ },
+ {
+  "key": "currency.USD",
+  "ar": "دولار أمريكي",
+  "en": "US dollar"
+ },
+ {
+  "key": "err.CURRENCY_NOT_SUPPORTED",
+  "ar": "هذه العملة غير مدعومة.",
+  "en": "This currency is not supported."
  }
 ]
