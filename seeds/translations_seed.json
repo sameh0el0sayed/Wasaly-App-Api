@@ -14838,5 +14838,40 @@
   "key": "err.CURRENCY_NOT_SUPPORTED",
   "ar": "هذه العملة غير مدعومة.",
   "en": "This currency is not supported."
+ },
+ {
+  "key": "err.REFUND_NOT_PHOENIX_PAY",
+  "ar": "يمكن استرداد مدفوعات Phoenix Pay المدفوعة فقط.",
+  "en": "Only paid Phoenix Pay payments can be refunded."
+ },
+ {
+  "key": "err.REFUND_REQUEST_FAILED",
+  "ar": "لم يقبل مركز التحكم طلب الاسترداد. حاول لاحقاً.",
+  "en": "The refund request was not accepted. Try again later."
+ },
+ {
+  "key": "err.REFUND_MISMATCH",
+  "ar": "مبلغ الاسترداد أو العملة لا يطابق الدفعة.",
+  "en": "The refunded amount or currency does not match the payment."
+ },
+ {
+  "key": "err.INVALID_AMOUNT",
+  "ar": "المبلغ غير صالح.",
+  "en": "The amount is not valid."
+ },
+ {
+  "key": "payment.status.refunded",
+  "ar": "مسترد",
+  "en": "Refunded"
+ },
+ {
+  "key": "payment.status.partially_refunded",
+  "ar": "مسترد جزئياً",
+  "en": "Partly refunded"
+ },
+ {
+  "key": "payment.refunded.body",
+  "ar": "أُعيد المبلغ عبر Phoenix Pay. رسوم التحويل لا تُسترد.",
+  "en": "The money was sent back through Phoenix Pay. The transfer fee is not refunded."
  }
 ]

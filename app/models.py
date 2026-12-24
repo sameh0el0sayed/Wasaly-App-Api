@@ -520,7 +520,7 @@ class Payment(Base):
     fee_detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # percent, fixed, monthly share, VAT: what the customer was shown
     card_brand: Mapped[str | None] = mapped_column(String(30), nullable=True)  # what Tap reported after payment (VISA, MASTERCARD, AMERICAN_EXPRESS, BENEFIT...)
     payment_method: Mapped[str | None] = mapped_column(String(20), nullable=True)  # TAP | BENEFITPAY
-    # UNPAID | PENDING_PAYMENT (Tap link issued) | PENDING_VERIFICATION (BenefitPay proof sent) | PAID | REJECTED | FAILED
+    # UNPAID | PENDING_PAYMENT (Tap link issued) | PENDING_VERIFICATION (BenefitPay proof sent) | PAID | REJECTED | FAILED | REFUNDED | PARTIALLY_REFUNDED
     payment_status: Mapped[str] = mapped_column(String(24), default="UNPAID", index=True)
     transaction_reference: Mapped[str | None] = mapped_column(String(100), nullable=True)  # Tap charge id / customer transfer ref
     tap_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -528,6 +528,8 @@ class Payment(Base):
     reject_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     verified_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    refunded_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # refunded through PCC/PPay (C-20261223-03)
+    refunded_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     customer: Mapped["User"] = relationship(foreign_keys=[customer_id], lazy="selectin")
@@ -1368,12 +1370,14 @@ class DriverPremiumPayment(Base):
     link_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     payment_link: Mapped[str | None] = mapped_column(String(300), nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
-    status: Mapped[str] = mapped_column(String(12), index=True)  # requested | paid | expired | failed | refunded
+    status: Mapped[str] = mapped_column(String(12), index=True)  # requested | paid | expired | failed | refunded | part_refund
     channel: Mapped[str | None] = mapped_column(String(12), nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     method: Mapped[str | None] = mapped_column(String(20), nullable=True)
     receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    refunded_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # refunded through PCC/PPay (C-20261223-03)
+    refunded_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     transfer_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     charged_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
@@ -1474,6 +1478,8 @@ class VipCustomerPayment(Base):
     paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     receipt_no: Mapped[str | None] = mapped_column(String(60), nullable=True)
     receipt_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    refunded_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # refunded through PCC/PPay (C-20261223-03)
+    refunded_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 

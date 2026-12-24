@@ -417,8 +417,9 @@ async def subscription_action(sid: int, action: str, a: User = Depends(actor_dep
 
 
 # ---------------------------------------------------------------- payments / invoices ----------
-PAY_STATUS = {"PAID": "paid", "UNPAID": "pending", "PENDING_PAYMENT": "pending", "PENDING_VERIFICATION": "awaiting_review", "FAILED": "failed", "REJECTED": "failed"}
-PAY_BACK = {"paid": ["PAID"], "pending": ["UNPAID", "PENDING_PAYMENT"], "awaiting_review": ["PENDING_VERIFICATION"], "failed": ["FAILED", "REJECTED"], "refunded": []}
+PAY_STATUS = {"PAID": "paid", "UNPAID": "pending", "PENDING_PAYMENT": "pending", "PENDING_VERIFICATION": "awaiting_review", "FAILED": "failed", "REJECTED": "failed",
+              "REFUNDED": "refunded", "PARTIALLY_REFUNDED": "refunded"}
+PAY_BACK = {"paid": ["PAID"], "pending": ["UNPAID", "PENDING_PAYMENT"], "awaiting_review": ["PENDING_VERIFICATION"], "failed": ["FAILED", "REJECTED"], "refunded": ["REFUNDED", "PARTIALLY_REFUNDED"]}
 
 
 def pay_method(p: Payment) -> str | None:
@@ -460,7 +461,21 @@ async def payment_action(pid: int, action: str, request: Request, a: User = Depe
     if not p:
         raise HTTPException(404, "Payment not found")
     if action == "refund":
-        raise HTTPException(501, {"code": "REFUND_NOT_SUPPORTED", "message": "Refunds are handled manually in Wasaly"})
+        # C-20261223-03: every refund goes through PCC/PPay; Wasaly only asks and records PCC's payments/refunded notice.
+        if p.payment_method != "PHOENIX_PAY" or not p.transaction_reference or p.payment_status not in ("PAID", "PARTIALLY_REFUNDED"):
+            raise HTTPException(409, {"code": "REFUND_NOT_PHOENIX_PAY", "message": "Only paid Phoenix Pay payments can be refunded."})
+        from .refunds import request_refund
+        amt = b.get("amount")
+        try:
+            amount = Decimal(str(amt)) if amt is not None else None
+        except Exception:  # noqa: BLE001
+            raise HTTPException(422, {"code": "INVALID_AMOUNT", "message": "amount must be a number."}) from None
+        st, j = await request_refund(p.transaction_reference, amount, str(b.get("reason") or "refund"))
+        if st not in (200, 201):
+            raise HTTPException(502, {"code": "REFUND_REQUEST_FAILED", "message": "PCC did not accept the refund request.", "pcc_status": st})
+        pcc_audit(db, a, "PAYMENT_REFUND_REQUESTED", "payment", p.id, details={"amount": amt, "reason": b.get("reason")})
+        await db.commit()
+        return {"ok": True, "requested": True, "pcc": j}
     if action == "approve":
         if p.payment_status != "PENDING_VERIFICATION":
             raise HTTPException(409, {"code": "NOT_AWAITING_CONFIRMATION", "status": p.payment_status})
