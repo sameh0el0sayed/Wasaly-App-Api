@@ -194,7 +194,6 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | REFERRAL_INVALID | routers/v11.py |
 | REFERRAL_LIMIT | routers/v11.py, services/promo.py |
 | REFERRAL_SELF | routers/v11.py, services/promo.py |
-| REFUND_NOT_SUPPORTED | routers/control.py |
 | REINSTATEMENT_FEE_REQUIRED | routers/admin/users.py |
 | RENEWAL_ALREADY_PENDING | routers/v14.py |
 | RESTORE_WINDOW_CLOSED | routers/account_deletion.py |
@@ -324,3 +323,9 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | INVALID_RATING | 422 | POST /api/chat/feedback: rating is not up or down. |
 | FEEDBACK_TARGET_REQUIRED | 422 | POST /api/chat/feedback: neither chat_id nor message_id sent. |
 | MESSAGE_NOT_FOUND | 404 | POST /api/chat/feedback: no such chat message (or not in this chat). |
+| FX_UNAVAILABLE | 503 | GET /api/fx/convert: Phoenix FX did not answer and has no rate for this pair. |
+| CURRENCY_NOT_SUPPORTED | 422 | PCC onboarding or PUT /api/portal/merchants/{id}/currency: not the local currency, USD or an Arab currency. |
+| REFUND_NOT_PHOENIX_PAY | 409 | POST /control/v1/payments/{id}/refund: only paid Phoenix Pay payments can be refunded (C-20261223-03). |
+| REFUND_REQUEST_FAILED | 502 | POST /control/v1/payments/{id}/refund: PCC did not accept the refund request. |
+| REFUND_MISMATCH | 422 | POST /control/v1/payments/refunded: refunded total above the paid amount or another currency. |
+| INVALID_AMOUNT | 422 | Refund amount is not a positive number. |

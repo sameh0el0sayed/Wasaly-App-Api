@@ -27,6 +27,7 @@ from ..models import (
     utcnow,
 )
 from ..security import hash_password
+from ..services import fx as FX
 from ..services import merchant as M
 from ..services.audit import audit
 from ..services.finance_test import real
@@ -79,14 +80,14 @@ async def me(user: User = Depends(customer_user), db: AsyncSession = Depends(get
     cs = (await db.execute(select(Corporate, CorporateMember.role).join(CorporateMember, CorporateMember.corporate_id == Corporate.id).where(
         CorporateMember.user_id == user.id, CorporateMember.is_active.is_(True), Corporate.is_active.is_(True)))).all()
     return {"user": {"id": user.id, "name": user.full_name},
-            "partners": [{"id": m.id, "name": m.name, "kind": m.kind, "role": r, "pricing_mode": m.pricing_mode} for m, r in ms],
+            "partners": [{"id": m.id, "name": m.name, "kind": m.kind, "role": r, "pricing_mode": m.pricing_mode, "base_currency": FX.base_currency(m)} for m, r in ms],
             "corporates": [{"id": c.id, "name": c.name, "role": r} for c, r in cs],
             "suspended": [{"id": m.id, "name": m.name, "code": "APP_NOT_IN_PLAN", "billing_url": BILLING_URL} for m, _r in off]}
 
 
 @router.get("/merchants/{mid}/summary")
 async def summary(mid: str, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
-    await _member(db, mid, user)
+    m, _ = await _member(db, mid, user)
     now = datetime.now(UTC)
     day0, month0 = now.replace(hour=0, minute=0, second=0, microsecond=0), now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     base = select(Order.order_status, func.count()).join(MerchantDelivery, MerchantDelivery.order_id == Order.id).where(MerchantDelivery.merchant_id == mid)
@@ -95,7 +96,38 @@ async def summary(mid: str, user: User = Depends(customer_user), db: AsyncSessio
         MerchantDelivery.merchant_id == mid, Order.order_status == S.COMPLETED, Order.completed_at >= month0, real(Order)))).one()
     active = sum(n for st, n in (await db.execute(base.group_by(Order.order_status))).all() if st not in S.FINAL)
     return {"today": {g: sum(today.get(s, 0) for s in sts) for g, sts in GROUPS.items()}, "active_now": active,
-            "month": {"delivered": spend[0], "total": f"{spend[1]:.3f}", "currency": "BHD"}}
+            "month": {"delivered": spend[0], "total": f"{spend[1]:.3f}", "currency": "BHD",
+                      "in_base": await FX.in_base(spend[1], "BHD", FX.base_currency(m))}}  # C-20261223-02, display only
+
+
+class CurrencyIn(BaseModel):
+    currency: str = Field(min_length=3, max_length=3)
+
+
+@router.get("/merchants/{mid}/currency")
+async def base_currency(mid: str, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    m, _ = await _member(db, mid, user)
+    return {"currency": FX.base_currency(m), "options": FX.SUPPORTED}
+
+
+@router.put("/merchants/{mid}/currency")
+async def base_currency_set(mid: str, body: CurrencyIn, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    """C-20261223-02: the owner changes the base currency. Old records keep their own currency and rate; only new
+    records and the display use the new base."""
+    m, _ = await _member(db, mid, user, ("OWNER",))
+    cur = body.currency.upper()
+    if cur not in FX.SUPPORTED:
+        raise HTTPException(422, {"code": "CURRENCY_NOT_SUPPORTED", "message": "This currency is not supported."})
+    old = FX.base_currency(m)
+    if cur != old:
+        ob = dict(m.onboarding or {})
+        hist = list(ob.get("currency_history") or [])[-19:]
+        hist.append({"from": old, "to": cur, "at": utcnow().isoformat(), "by": user.id})
+        ob.update(currency=cur, currency_history=hist)
+        m.onboarding = ob
+        audit(db, user.id, "BASE_CURRENCY_SET", "merchant", mid, details={"from": old, "to": cur})
+        await db.commit()
+    return {"currency": cur, "options": FX.SUPPORTED}
 
 
 @router.get("/merchants/{mid}/deliveries")

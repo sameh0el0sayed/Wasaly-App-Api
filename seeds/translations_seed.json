@@ -14688,5 +14688,190 @@
   "key": "v78.frozen.footer",
   "en": "This page refreshes by itself",
   "ar": "ستتحدث الصفحة تلقائياً"
+ },
+ {
+  "key": "currency.SAR",
+  "ar": "ريال سعودي",
+  "en": "Saudi riyal"
+ },
+ {
+  "key": "currency.AED",
+  "ar": "درهم إماراتي",
+  "en": "UAE dirham"
+ },
+ {
+  "key": "currency.KWD",
+  "ar": "دينار كويتي",
+  "en": "Kuwaiti dinar"
+ },
+ {
+  "key": "currency.QAR",
+  "ar": "ريال قطري",
+  "en": "Qatari riyal"
+ },
+ {
+  "key": "currency.OMR",
+  "ar": "ريال عماني",
+  "en": "Omani rial"
+ },
+ {
+  "key": "currency.EGP",
+  "ar": "جنيه مصري",
+  "en": "Egyptian pound"
+ },
+ {
+  "key": "currency.JOD",
+  "ar": "دينار أردني",
+  "en": "Jordanian dinar"
+ },
+ {
+  "key": "currency.IQD",
+  "ar": "دينار عراقي",
+  "en": "Iraqi dinar"
+ },
+ {
+  "key": "currency.LBP",
+  "ar": "ليرة لبنانية",
+  "en": "Lebanese pound"
+ },
+ {
+  "key": "currency.SYP",
+  "ar": "ليرة سورية",
+  "en": "Syrian pound"
+ },
+ {
+  "key": "currency.YER",
+  "ar": "ريال يمني",
+  "en": "Yemeni rial"
+ },
+ {
+  "key": "currency.ILS",
+  "ar": "شيكل (فلسطين)",
+  "en": "Shekel (Palestine)"
+ },
+ {
+  "key": "currency.LYD",
+  "ar": "دينار ليبي",
+  "en": "Libyan dinar"
+ },
+ {
+  "key": "currency.TND",
+  "ar": "دينار تونسي",
+  "en": "Tunisian dinar"
+ },
+ {
+  "key": "currency.DZD",
+  "ar": "دينار جزائري",
+  "en": "Algerian dinar"
+ },
+ {
+  "key": "currency.MAD",
+  "ar": "درهم مغربي",
+  "en": "Moroccan dirham"
+ },
+ {
+  "key": "currency.SDG",
+  "ar": "جنيه سوداني",
+  "en": "Sudanese pound"
+ },
+ {
+  "key": "currency.MRU",
+  "ar": "أوقية موريتانية",
+  "en": "Mauritanian ouguiya"
+ },
+ {
+  "key": "currency.SOS",
+  "ar": "شلن صومالي",
+  "en": "Somali shilling"
+ },
+ {
+  "key": "currency.DJF",
+  "ar": "فرنك جيبوتي",
+  "en": "Djiboutian franc"
+ },
+ {
+  "key": "currency.KMF",
+  "ar": "فرنك قمري",
+  "en": "Comorian franc"
+ },
+ {
+  "key": "fx.about",
+  "ar": "حوالي",
+  "en": "about"
+ },
+ {
+  "key": "fx.rate_time",
+  "ar": "آخر تحديث للسعر",
+  "en": "Rate updated"
+ },
+ {
+  "key": "err.FX_UNAVAILABLE",
+  "ar": "تحويل العملات غير متاح الآن.",
+  "en": "Currency conversion is not available right now."
+ },
+ {
+  "key": "fx.base.title",
+  "ar": "العملة الأساسية",
+  "en": "Base currency"
+ },
+ {
+  "key": "fx.base.hint",
+  "ar": "تظهر التقارير والإجماليات بهذه العملة. السجلات القديمة تبقى بعملتها وسعرها.",
+  "en": "Reports and totals are shown in this currency. Old records keep their own currency and rate."
+ },
+ {
+  "key": "fx.base.save",
+  "ar": "حفظ العملة",
+  "en": "Save currency"
+ },
+ {
+  "key": "fx.base.saved",
+  "ar": "تم حفظ العملة الأساسية",
+  "en": "Base currency saved"
+ },
+ {
+  "key": "currency.USD",
+  "ar": "دولار أمريكي",
+  "en": "US dollar"
+ },
+ {
+  "key": "err.CURRENCY_NOT_SUPPORTED",
+  "ar": "هذه العملة غير مدعومة.",
+  "en": "This currency is not supported."
+ },
+ {
+  "key": "err.REFUND_NOT_PHOENIX_PAY",
+  "ar": "يمكن استرداد مدفوعات Phoenix Pay المدفوعة فقط.",
+  "en": "Only paid Phoenix Pay payments can be refunded."
+ },
+ {
+  "key": "err.REFUND_REQUEST_FAILED",
+  "ar": "لم يقبل مركز التحكم طلب الاسترداد. حاول لاحقاً.",
+  "en": "The refund request was not accepted. Try again later."
+ },
+ {
+  "key": "err.REFUND_MISMATCH",
+  "ar": "مبلغ الاسترداد أو العملة لا يطابق الدفعة.",
+  "en": "The refunded amount or currency does not match the payment."
+ },
+ {
+  "key": "err.INVALID_AMOUNT",
+  "ar": "المبلغ غير صالح.",
+  "en": "The amount is not valid."
+ },
+ {
+  "key": "payment.status.refunded",
+  "ar": "مسترد",
+  "en": "Refunded"
+ },
+ {
+  "key": "payment.status.partially_refunded",
+  "ar": "مسترد جزئياً",
+  "en": "Partly refunded"
+ },
+ {
+  "key": "payment.refunded.body",
+  "ar": "أُعيد المبلغ عبر Phoenix Pay. رسوم التحويل لا تُسترد.",
+  "en": "The money was sent back through Phoenix Pay. The transfer fee is not refunded."
  }
 ]
