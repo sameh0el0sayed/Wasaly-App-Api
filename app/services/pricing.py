@@ -96,13 +96,16 @@ def increase_amount(trip_price: Decimal, percent, decimals: int = 3) -> Decimal:
     return (trip_price * pct / Decimal(100)).quantize(q, ROUND_HALF_UP)
 
 
-def promo_discount(trip_price: Decimal, percent, decimals: int = 3) -> Decimal:
+def promo_discount(trip_price: Decimal, percent, decimals: int = 3, max_amount=None) -> Decimal:
     """Percentage promo on the trip price only (base + night surcharge; never on airport/preference extras)."""
     q = quantum(decimals)
     pct = Decimal(str(percent or 0))
     if pct <= 0:
         return Decimal(0).quantize(q)
-    return min((trip_price * pct / Decimal(100)).quantize(q, ROUND_HALF_UP), trip_price)
+    d = min((trip_price * pct / Decimal(100)).quantize(q, ROUND_HALF_UP), trip_price)
+    if max_amount is not None and Decimal(str(max_amount)) > 0:
+        d = min(d, Decimal(str(max_amount)).quantize(q, ROUND_HALF_UP))
+    return d
 
 
 def fixed_discount(trip_price: Decimal, amount, decimals: int = 3) -> Decimal:

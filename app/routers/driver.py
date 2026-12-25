@@ -377,7 +377,7 @@ async def arrived_at_destination(order_id: int, body: ArrivedIn = ArrivedIn(), u
     o.actual_duration_seconds, o.final_price = secs, price
     o.commission, o.customer_total, o.driver_earning, cut = split_order(o, price)
     o.discount_amount = (fixed_discount(base + surcharge + increase, o.promo_fixed, o.currency_decimals) if o.promo_fixed
-                         else promo_discount(base + surcharge + increase, o.promo_percent, o.currency_decimals))  # platform pays it; driver untouched
+                         else promo_discount(base + surcharge + increase, o.promo_percent, o.currency_decimals, o.promo_max))  # platform pays it; driver untouched
     o.commission, o.customer_total = apply_discount(o.commission, o.customer_total, o.discount_amount)
     o.outside_driver_cut = cut if o.is_outside_bahrain else None
     from ..services.vip import apply_trip_fee

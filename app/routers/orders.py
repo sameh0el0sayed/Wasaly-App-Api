@@ -200,7 +200,7 @@ async def estimate(body: EstimateIn, user: User = Depends(customer_user), db: As
                               outside=outside, outside_percent=pp.outside_driver_percent, extras=extras, **kw)
     e = _est(p)
     promo, ref = await resolve_code(db, s, body.promo_code, e["trip_price"], user.id)
-    disc = {"promo_percent": promo.percent if promo else 0, "promo_fixed": ref.amount if ref else 0}
+    disc = {"promo_percent": promo.percent if promo else 0, "promo_fixed": ref.amount if ref else 0, "promo_max": promo.max_discount if promo else None}
     if promo or ref:  # recompute with the discount (validation needed the undiscounted trip price)
         e = _est(p, **disc)
     d = p.decimals
@@ -341,7 +341,7 @@ async def create_order(body: OrderCreateIn, user: User = Depends(customer_user),
             await db.flush()
         referral_id = row.id
     order = Order(promo_code=promo.code if promo else (ref.code if ref else None), promo_percent=promo.percent if promo else None,
-                  promo_fixed=ref.amount if ref else None, referral_id=referral_id,
+                  promo_fixed=ref.amount if ref else None, promo_max=promo.max_discount if promo else None, referral_id=referral_id,
                   extras_fee=extras, extras_breakdown=breakdown, est_distance_km=est_km, est_duration_min=est_min, customer_id=user.id, service_area_id=area_id, currency=p.currency, currency_decimals=p.decimals,
                   price_per_unit=p.unit_price, unit_duration_seconds=p.unit_seconds, min_price=p.min_price,
                   commission_type=p.commission_type, commission_value=p.commission_value,

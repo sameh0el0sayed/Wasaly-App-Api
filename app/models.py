@@ -229,6 +229,8 @@ class PromoCode(Base):
     min_order_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    first_trip_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # welcome code: once per phone and per device
+    max_discount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # cap on the discount amount
 
 
 class ProfileChange(Base):
@@ -380,6 +382,7 @@ class Order(Base):
     promo_percent: Mapped[int | None] = mapped_column(Integer, nullable=True)
     discount_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     promo_fixed: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # fixed discount (referral code)
+    promo_max: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)  # snapshot of the promo's discount cap
     referral_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # referral whose code was used on this order
     # unified services (Pickup / Freight / Recovery): fixed price agreed before booking; Rides keep time-based pricing
     service_code: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)

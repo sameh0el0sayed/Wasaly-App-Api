@@ -174,6 +174,8 @@ Every error response: `{"detail": ..., "code": "STABLE_CODE", "status": <http st
 | PROMO_EXISTS | routers/promo.py |
 | PROMO_EXPIRED | services/promo.py |
 | PROMO_INVALID | services/promo.py |
+| PROMO_FIRST_TRIP_ONLY | services/promo.py |
+| PROMO_DEVICE_USED | services/promo.py |
 | PROMO_MIN_ORDER | services/promo.py |
 | PROMO_NOT_STARTED | services/promo.py |
 | QUOTE_CHANGED | services/chat_agent.py |
