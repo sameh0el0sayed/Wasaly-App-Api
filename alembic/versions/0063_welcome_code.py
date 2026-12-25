@@ -1,14 +1,14 @@
 """Welcome code DARB100: first trip free (100%, capped), once per phone and per device.
 
-Revision ID: 0062
-Revises: 0061
+Revision ID: 0063
+Revises: 0062
 """
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0062"
-down_revision = "0061"
+revision = "0063"
+down_revision = "0062"
 branch_labels = None
 depends_on = None
 
