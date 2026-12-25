@@ -222,6 +222,8 @@ async def lifespan(app: FastAPI):
         from .services.ops_manager import ops_loop
         tasks.append(asyncio.create_task(ops_loop()))
         tasks.append(asyncio.create_task(_command.watch_loop()))
+        from .services.raas import raas_loop
+        tasks.append(asyncio.create_task(raas_loop()))  # results plan totals to PCC every 15 min
     else:
         log.warning("Background tasks disabled; AI review worker will not start")
     from .services import map_matching

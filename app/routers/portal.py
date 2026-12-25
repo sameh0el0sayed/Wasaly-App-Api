@@ -100,6 +100,14 @@ async def summary(mid: str, user: User = Depends(customer_user), db: AsyncSessio
                       "in_base": await FX.in_base(spend[1], "BHD", FX.base_currency(m))}}  # C-20261223-02, display only
 
 
+@router.get("/merchants/{mid}/raas")
+async def raas_counter(mid: str, user: User = Depends(customer_user), db: AsyncSession = Depends(get_db)):
+    """Results plan live counter (owner 2026-12-26): results this month, cost so far, limit and remaining."""
+    await _member(db, mid, user)
+    from ..services.raas import owner_view
+    return await owner_view(db, mid)
+
+
 class CurrencyIn(BaseModel):
     currency: str = Field(min_length=3, max_length=3)
 

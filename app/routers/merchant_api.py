@@ -316,6 +316,10 @@ async def create_delivery(body: DeliveryRequest, request: Request, m: Merchant =
     if _sbx(request):
         return ok(_sbx_state(f"sbx~{body.external_ref[:60]}~{int(datetime.now(UTC).timestamp())}~0"))
     mid, mname, muser_id = m.id, m.name, m.user_id
+    from ..services import raas
+    if await raas.is_blocked(mid):  # results plan over its monthly limit: only new deliveries stop
+        raise HTTPException(402, {"code": "RAAS_LIMIT_REACHED", "message": "Your monthly results limit is reached. Raise the limit to continue.",
+                                  "billing_url": raas.BILLING_URL})
     # idempotent on external_ref while the previous delivery is not cancelled
     prev = (await db.execute(select(MerchantDelivery).where(MerchantDelivery.merchant_id == mid, MerchantDelivery.external_ref == body.external_ref)
                              .order_by(MerchantDelivery.created_at.desc()))).scalars().first()
